@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import pygame
 
 from .configuracoes import (
@@ -8,24 +12,32 @@ from .configuracoes import (
     TOLERANCIA_FUNDO,
 )
 
+if TYPE_CHECKING:
+    from pathlib import Path
+
 
 class SpriteSheet:
-    def __init__(self, caminho, linhas=LINHAS_SPRITE, colunas=COLUNAS_SPRITE):
-        self._linhas = linhas
-        self._colunas = colunas
+    def __init__(
+        self,
+        caminho: str | Path,
+        linhas: int = LINHAS_SPRITE,
+        colunas: int = COLUNAS_SPRITE,
+    ) -> None:
+        self._linhas: int = linhas
+        self._colunas: int = colunas
         imagem = pygame.image.load(caminho).convert_alpha()
         mascara_personagem = self._remover_fundo(imagem)
         regioes = self._encontrar_regioes(mascara_personagem, imagem.get_size())
-        self._quadros = self._recortar_quadros(imagem, regioes)
+        self._quadros: list[list[pygame.Surface]] = self._recortar_quadros(imagem, regioes)
 
-    def obter_linha(self, linha):
+    def obter_linha(self, linha: int) -> list[pygame.Surface]:
         return self._quadros[linha]
 
     @staticmethod
-    def espelhar(quadros):
+    def espelhar(quadros: list[pygame.Surface]) -> list[pygame.Surface]:
         return [pygame.transform.flip(quadro, True, False) for quadro in quadros]
 
-    def _remover_fundo(self, imagem):
+    def _remover_fundo(self, imagem: pygame.Surface) -> pygame.Mask:
         cor_fundo = imagem.get_at((0, 0))
         tolerancia = (TOLERANCIA_FUNDO, TOLERANCIA_FUNDO, TOLERANCIA_FUNDO, 255)
         pixels_parecidos = pygame.mask.from_threshold(imagem, cor_fundo, tolerancia)
@@ -34,9 +46,11 @@ class SpriteSheet:
         fundo.invert()
         return fundo
 
-    def _encontrar_regioes(self, mascara_personagem, tamanho_imagem):
+    def _encontrar_regioes(
+        self, mascara_personagem: pygame.Mask, tamanho_imagem: tuple[int, int]
+    ) -> dict[tuple[int, int], pygame.Rect]:
         largura, altura = tamanho_imagem
-        regioes = {}
+        regioes: dict[tuple[int, int], pygame.Rect] = {}
         for area in mascara_personagem.get_bounding_rects():
             if area.width * area.height < AREA_MINIMA_RUIDO:
                 continue
@@ -48,18 +62,20 @@ class SpriteSheet:
                 regioes[(linha, coluna)] = area
         return regioes
 
-    def _calcular_posicao(self, recorte, quadro):
+    def _calcular_posicao(self, recorte: pygame.Surface, quadro: pygame.Surface) -> pygame.Rect:
         return recorte.get_rect(midbottom=quadro.get_rect().midbottom)
 
-    def _recortar_quadros(self, imagem, regioes):
+    def _recortar_quadros(
+        self, imagem: pygame.Surface, regioes: dict[tuple[int, int], pygame.Rect]
+    ) -> list[list[pygame.Surface]]:
         maior_largura = max(area.width for area in regioes.values())
         maior_altura = max(area.height for area in regioes.values())
         escala = ALTURA_SPRITE / maior_altura
         largura_final = int(maior_largura * escala)
 
-        quadros = []
+        quadros: list[list[pygame.Surface]] = []
         for linha in range(self._linhas):
-            quadros_da_linha = []
+            quadros_da_linha: list[pygame.Surface] = []
             for coluna in range(self._colunas):
                 area = regioes[(linha, coluna)]
                 recorte = imagem.subsurface(area)

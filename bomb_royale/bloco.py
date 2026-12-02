@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import pygame
 
 from .configuracoes import (
@@ -9,28 +13,31 @@ from .configuracoes import (
 )
 from .entidade import Entidade
 
+if TYPE_CHECKING:
+    from .fase import Fase
+
 
 class Bloco(Entidade):
-    def __init__(self, x, y, destrutivel=False):
+    def __init__(self, x: float, y: float, destrutivel: bool = False) -> None:
         super().__init__(x, y, TAMANHO_CELULA, TAMANHO_CELULA)
-        self._destrutivel = destrutivel
+        self._destrutivel: bool = destrutivel
 
     @property
-    def destrutivel(self):
+    def destrutivel(self) -> bool:
         return self._destrutivel
 
-    def destruir(self):
+    def destruir(self) -> None:
         if self._destrutivel:
             self.desativar()
 
-    def receber_dano(self, quantidade):
+    def receber_dano(self, quantidade: int) -> None:
         if quantidade > 0:
             self.destruir()
 
-    def atualizar(self, dt, fase):
+    def atualizar(self, dt: float, fase: Fase) -> None:
         pass
 
-    def desenhar(self, tela):
+    def desenhar(self, tela: pygame.Surface) -> None:
         rect = self.retangulo
         if not self._destrutivel:
             pygame.draw.rect(tela, COR_BLOCO, rect)

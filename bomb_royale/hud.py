@@ -1,6 +1,14 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import pygame
 
 from .configuracoes import ALTURA_TELA, LARGURA_TELA
+
+if TYPE_CHECKING:
+    from .combatente import Combatente
+    from .placar import Placar
 
 
 class HUD:
@@ -122,14 +130,16 @@ class HUD:
         "S": (52, 128, 178),
     }
 
-    def __init__(self):
-        self._fonte_valor = pygame.font.SysFont("consolas", 18, bold=True)
-        self._fonte_rotulo = pygame.font.SysFont("consolas", 12, bold=True)
-        self._fonte_titulo = pygame.font.SysFont("consolas", 36, bold=True)
-        self._fonte_ranking = pygame.font.SysFont("consolas", 19, bold=True)
-        self._barra_base = self._criar_barra_rustica()
+    def __init__(self) -> None:
+        self._fonte_valor: pygame.font.Font = pygame.font.SysFont("consolas", 18, bold=True)
+        self._fonte_rotulo: pygame.font.Font = pygame.font.SysFont("consolas", 12, bold=True)
+        self._fonte_titulo: pygame.font.Font = pygame.font.SysFont("consolas", 36, bold=True)
+        self._fonte_ranking: pygame.font.Font = pygame.font.SysFont("consolas", 19, bold=True)
+        self._barra_base: pygame.Surface = self._criar_barra_rustica()
 
-    def _desenhar_pixel_art(self, tela, matriz, x, y, escala=2):
+    def _desenhar_pixel_art(
+        self, tela: pygame.Surface, matriz: list[str], x: int, y: int, escala: int = 2
+    ) -> None:
         for linha_idx, linha in enumerate(matriz):
             for col_idx, simbolo in enumerate(linha):
                 cor = self.PALETA_PIXELS.get(simbolo)
@@ -140,7 +150,16 @@ class HUD:
                         (x + col_idx * escala, y + linha_idx * escala, escala, escala),
                     )
 
-    def _desenhar_caixa_retro(self, tela, x, y, w, h, fundo=None, bevel=True):
+    def _desenhar_caixa_retro(
+        self,
+        tela: pygame.Surface,
+        x: int,
+        y: int,
+        w: int,
+        h: int,
+        fundo: tuple[int, int, int] | None = None,
+        bevel: bool = True,
+    ) -> None:
         cor_fundo = fundo if fundo is not None else self.COR_PAINEL_FUNDO
         pygame.draw.rect(tela, cor_fundo, (x, y, w, h))
         if bevel:
@@ -152,7 +171,7 @@ class HUD:
         else:
             pygame.draw.rect(tela, self.COR_PRETO, (x, y, w, h), 2)
 
-    def _criar_barra_rustica(self):
+    def _criar_barra_rustica(self) -> pygame.Surface:
         largura = LARGURA_TELA - self.MARGEM_X * 2
         altura = self.ALTURA_BARRA
         surf = pygame.Surface((largura, altura + 3), pygame.SRCALPHA)
@@ -179,7 +198,17 @@ class HUD:
 
         return surf
 
-    def _desenhar_texto_retro(self, tela, fonte, texto, cor, x, y, centralizado=False, alinhar_centro_y=False):
+    def _desenhar_texto_retro(
+        self,
+        tela: pygame.Surface,
+        fonte: pygame.font.Font,
+        texto: str,
+        cor: tuple[int, int, int],
+        x: int,
+        y: int,
+        centralizado: bool = False,
+        alinhar_centro_y: bool = False,
+    ) -> pygame.Rect:
         # antialias=False + sombra dura 2px = cara autêntica de jogo 16-bit
         sombra = fonte.render(texto, False, self.COR_PRETO)
         principal = fonte.render(texto, False, cor)
@@ -193,7 +222,9 @@ class HUD:
         tela.blit(principal, rect)
         return rect
 
-    def _info_arma(self, jogador):
+    def _info_arma(
+        self, jogador: Combatente
+    ) -> tuple[str, str, float | None, bool]:
         arma = getattr(jogador, "arma", None)
         if arma is None:
             return "BOMBA", "∞", None, False
@@ -202,11 +233,17 @@ class HUD:
         nome_exibicao = self.NOMES_ARMAS.get(nome_classe, nome_classe.upper())
         municao = getattr(arma, "municao", None)
         texto_municao = "∞" if municao is None else str(municao)
-        tempo_restante = getattr(arma, "tempo_restante", None)
+        tempo_restante: float | None = getattr(arma, "tempo_restante", None)
         eh_canhao = "Canhao" in nome_classe
         return nome_exibicao, texto_municao, tempo_restante, eh_canhao
 
-    def desenhar(self, tela, jogador, placar, vivos=None):
+    def desenhar(
+        self,
+        tela: pygame.Surface,
+        jogador: Combatente,
+        placar: Placar,
+        vivos: int | None = None,
+    ) -> None:
         tela.blit(self._barra_base, (self.MARGEM_X, self.MARGEM_Y))
         centro_y = self.MARGEM_Y + self.ALTURA_BARRA // 2
         caixa_y = self.MARGEM_Y + 7
@@ -276,7 +313,7 @@ class HUD:
                 tela, self._fonte_valor, f"x{vivos}", self.COR_CREME, x_vivos + 40, centro_y + 1, alinhar_centro_y=True
             )
 
-    def desenhar_fim_de_jogo(self, tela, titulo, placar):
+    def desenhar_fim_de_jogo(self, tela: pygame.Surface, titulo: str, placar: Placar) -> None:
         overlay = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
         overlay.fill(self.COR_OVERLAY)
         tela.blit(overlay, (0, 0))
