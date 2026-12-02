@@ -1,7 +1,7 @@
 from bomb_royale.jogo import Jogo
 
 
-def main():
+def main() -> None:
     jogo = Jogo()
     jogo.loop_principal()
 

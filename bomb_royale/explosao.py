@@ -1,28 +1,37 @@
-from bomb_royale.animacao import Animacao
+from __future__ import annotations
 
+from typing import ClassVar, TYPE_CHECKING
+
+import pygame
+
+from .animacao import Animacao
 from .entidade import Entidade
 from .configuracoes import SPRITE_ENTITY_EXPLOSION
 from .spritesheet_explosao import SpritesheetExplosao
 from .colisor import Colisor
 from .bloco import Bloco
 
-import pygame
+if TYPE_CHECKING:
+    from .bomba import Bomba
+    from .combatente import Combatente
+    from .fase import Fase
+
 
 class Explosao(Entidade):
 
-    LARGURA = 36
-    ALTURA = 36
-    QUADROS = None
+    LARGURA: int = 36
+    ALTURA: int = 36
+    QUADROS: ClassVar[dict[str, list[pygame.Surface]] | None] = None
 
-    def __init__(self, bomba, x, y, raio):
+    def __init__(self, bomba: Bomba, x: float, y: float, raio: int) -> None:
         super().__init__(x, y, self.LARGURA, self.ALTURA)
-        self.__bomba = bomba
-        self.__raio = raio
-        self.__celulas = [] # (coluna, linha, tipo, angulo)
-        self.__lifetime = 0.4
-         
+        self.__bomba: Bomba = bomba
+        self.__raio: int = raio
+        self.__celulas: list[tuple[int, int, str, int]] = [] # (coluna, linha, tipo, angulo)
+        self.__lifetime: float = 0.4
+
         quadros = self.carregar_quadros()
-        self.__animacoes = {
+        self.__animacoes: dict[tuple[str, int], Animacao] = {
             ("centro", -1): Animacao(quadros["centro"], 0.1),
             ("lado", 0): Animacao(quadros["lado_h"], 0.1),
             ("lado", 1): Animacao(quadros["lado_v"], 0.1),
@@ -33,15 +42,15 @@ class Explosao(Entidade):
             ("ponta", 2): Animacao(quadros["ponta_dir"], 0.1),
             ("ponta", 3): Animacao(quadros["ponta_baixo"], 0.1),
         }
-    
+
     @classmethod
-    def carregar_quadros(cls):
+    def carregar_quadros(cls) -> dict[str, list[pygame.Surface]]:
         if (cls.QUADROS is None):
-            
-            sprite_sheet = SpritesheetExplosao(SPRITE_ENTITY_EXPLOSION, 3, 4)              
+
+            sprite_sheet = SpritesheetExplosao(SPRITE_ENTITY_EXPLOSION, 3, 4)
             quadros_lado = sprite_sheet.obter_linha(1)
             quadros_ponta = sprite_sheet.obter_linha(2)
-            
+
             cls.QUADROS = {
                 "centro": sprite_sheet.obter_linha(0),
                 "lado_h": quadros_lado,
@@ -59,16 +68,17 @@ class Explosao(Entidade):
             cls.QUADROS["ponta_baixo"] = [pygame.transform.rotate(quadro, 270) for quadro in quadros_ponta]
 
         return cls.QUADROS
-    def __checar_lifetime(self, dt, fase):     
+
+    def __checar_lifetime(self, dt: float, fase: Fase) -> None:
         self.__lifetime -= dt
         if (self.__lifetime <= 0):
             fase.remover_entidade(self)
-        
-    def atualizar(self, dt, fase):
+
+    def atualizar(self, dt: float, fase: Fase) -> None:
         if (not self.__celulas):
             origem_coluna, origem_linha = Colisor.obter_celula_grid(self.x, self.y)
             self.__celulas.append((origem_coluna, origem_linha, "centro", -1))
-            
+
             # Set de entidades que foram pego no raio da explosão...
             entidades = set(fase.obter_entidades(origem_coluna, origem_linha))
             for direcao in range(4): # 0 = esquerda, 1 = cima, 2 = direita, 3 = baixo
@@ -77,7 +87,7 @@ class Explosao(Entidade):
                     if (Colisor.eh_parede(coluna, linha)):
                         # Corrige o anterior para ponta se não for o centro
                         if (i > 1):
-                            self.__celulas[-1] = (self.__celulas[-1][0], self.__celulas[-1][1], "ponta", self.__celulas[-1][3]) 
+                            self.__celulas[-1] = (self.__celulas[-1][0], self.__celulas[-1][1], "ponta", self.__celulas[-1][3])
                         break
 
                     entidades_celula = fase.obter_entidades(coluna, linha)
@@ -95,11 +105,12 @@ class Explosao(Entidade):
                         tipo = "ponta"
                     self.__celulas.append((coluna, linha, tipo, direcao))
 
-            autor = getattr(self.__bomba, "combatente", None)
+            autor: Combatente | None = getattr(self.__bomba, "combatente", None)
             for entidade in entidades:
-                if not entidade.ativo or not hasattr(entidade, "receber_dano"):
+                receber_dano = getattr(entidade, "receber_dano", None)
+                if not entidade.ativo or not callable(receber_dano):
                     continue
-                entidade.receber_dano(1)
+                receber_dano(1)
                 if autor is None or entidade is autor:
                     continue
                 if isinstance(entidade, Bloco) and entidade.destrutivel:
@@ -108,15 +119,15 @@ class Explosao(Entidade):
                     autor.pontuacao += 50
                     if not entidade.ativo:
                         autor.pontuacao += 100
-                
+
         for celula in self.__celulas:
             coluna, linha, tipo, direcao = celula
             animacao = self.__animacoes[(tipo, direcao)]
             animacao.atualizar(dt)
-        
+
         self.__checar_lifetime(dt, fase)
-    
-    def __calcular_direcao(self, coluna, linha, direcao, i):
+
+    def __calcular_direcao(self, coluna: int, linha: int, direcao: int, i: int) -> tuple[int, int]:
         if direcao == 0:  # esquerda
             return coluna - i, linha
         elif direcao == 1:  # cima
@@ -125,8 +136,9 @@ class Explosao(Entidade):
             return coluna + i, linha
         elif direcao == 3:  # baixo
             return coluna, linha + i
+        raise ValueError(f"Direção inválida: {direcao}")
 
-    def desenhar(self, tela):
+    def desenhar(self, tela: pygame.Surface) -> None:
         for celula in self.__celulas:
             coluna, linha, tipo, direcao = celula
             animacao = self.__animacoes[(tipo, direcao)]
@@ -134,5 +146,3 @@ class Explosao(Entidade):
             x, y = Colisor.centro_da_celula(coluna, linha)
             posicao = quadro.get_rect(center=(x, y))
             tela.blit(quadro, posicao)
-
-
