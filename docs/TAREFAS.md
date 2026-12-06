@@ -25,15 +25,15 @@
 - **Arquivos EXISTENTES (só Gabriel edita):** `jogo.py` (e revisão final dos setters `@property` em `combatente.py` após o merge do Matheus)
 - **Requisitos de POO cobertos:** Métodos especiais (`__str__`, `__lt__`, `__eq__`), Composição (`Jogo` contém `Jogador`, `Fase` e `Placar`), Encapsulamento com validação (`@property` + setters de `vida`, `municao` e `pontuacao`).
 - **Checklist Etapa 3 (até 26/11):**
-  - [ ] Criar `RegistroRanking` em `placar.py` com `nome` e `pontos`, implementando `__lt__`, `__eq__` e `__str__` (permitindo `sorted()` direto).
-  - [ ] Criar classe `Placar` em `placar.py` (armazena registros, registra pontuação por combatente, retorna ranking ordenado).
-  - [ ] Compor `self._placar = Placar()` na classe `Jogo` (com `@property placar`).
-  - [ ] Garantir validação estrita nos setters de `vida`, `pontuacao` (em `Combatente`) e `municao` (em `Arma`) — impedindo valores negativos.
-  - [ ] Criar `HUD` básico em `hud.py` mostrando na tela: vida do jogador, pontuação e arma atual.
+  - [OK] Criar `RegistroRanking` em `placar.py` com `nome` e `pontos`, implementando `__lt__`, `__eq__` e `__str__` (permitindo `sorted()` direto).
+  - [OK] Criar classe `Placar` em `placar.py` (armazena registros, registra pontuação por combatente, retorna ranking ordenado).
+  - [OK] Compor `self._placar = Placar()` na classe `Jogo` (com `@property placar`).
+  - [OK] Garantir validação estrita nos setters de `vida`, `pontuacao` (em `Combatente`) e `municao` (em `Arma`) — impedindo valores negativos.
+  - [OK] Criar `HUD` básico em `hud.py` mostrando na tela: vida do jogador, pontuação e arma atual.
 - **Checklist Mostra Final (até 02/12):**
-  - [ ] Implementar detecção de fim de partida no `Jogo` (último combatente vivo vence ou jogador morre).
-  - [ ] Criar tela de Vitória / Game Over exibindo o ranking ordenado usando `str(registro)` e opção de reiniciar (`R`) ou sair (`ESC`).
-  - [ ] Mostrar cooldown da habilidade e timer do Canhão Direcional (70s) no HUD.
+  - [OK] Implementar detecção de fim de partida no `Jogo` (último combatente vivo vence ou jogador morre).
+  - [OK] Criar tela de Vitória / Game Over exibindo o ranking ordenado usando `str(registro)` e opção de reiniciar (`R`) ou sair (`ESC`).
+  - [OK] Mostrar cooldown da habilidade e timer do Canhão Direcional (70s) no HUD.
 
 ---
 

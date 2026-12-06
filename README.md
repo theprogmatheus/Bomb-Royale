@@ -1,9 +1,10 @@
 # BOMB ROYALE
 
 Bomb Royale é uma adaptação de Bomberman desenvolvida sob o paradigma orientado a objetos em Python com
-Pygame. Em vez de labirintos contra monstros estáticos, a partida ocorre em formato Battle Royale: o jogador enfrenta 4
-bots autônomos que disputam o controle da arena com regras e objetivos idênticos aos do jogador humano (destruir
-blocos, coletar itens e eliminar rivais). O último combatente vivo vence a partida.
+Pygame. Em vez de labirintos contra monstros estáticos, a partida ocorre em formato Battle Royale: o jogador enfrenta
+bots autônomos (`BotBuilder`, `BotKicker`, `BotJumper`, `BotSmoker` e `BotAngel`) que disputam o controle da arena com
+regras e objetivos idênticos aos do jogador humano (destruir blocos, coletar itens e eliminar rivais). O último
+combatente vivo vence a partida.
 
 ## Como executar
 
@@ -24,6 +25,9 @@ O ponto de entrada do jogo é o arquivo `main.py`.
 | Tecla | Ação |
 |---|---|
 | `W` / `A` / `S` / `D` ou setas | Mover o jogador |
+| `Espaço` | Soltar bomba / disparar arma equipada |
+| `E` | Usar habilidade especial |
+| `R` | Reiniciar partida na tela de fim de jogo |
 | `ESC` | Sair do jogo |
 
 ## Estrutura
@@ -31,6 +35,6 @@ O ponto de entrada do jogo é o arquivo `main.py`.
 | Caminho | Conteúdo |
 |---|---|
 | `main.py` | Ponto de entrada |
-| `bomb_royale/` | Código-fonte (classes do jogo) |
+| `bomb_royale/` | Código-fonte (entidades, armas, bots, fábrica, placar e HUD) |
 | `assets/` | Imagens e sprite sheets |
-| `docs/` | Proposta do jogo e diagrama de classes |
+| `docs/` | Proposta do jogo, diagrama de classes, tarefas e registro de uso de IA |

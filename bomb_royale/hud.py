@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING
 
 import pygame
@@ -30,6 +31,8 @@ class HUD:
     COR_AMARELO = (255, 210, 64)
     COR_LARANJA = (232, 122, 42)
     COR_VERMELHO = (224, 56, 56)
+    COR_VERDE = (106, 224, 114)
+    COR_CINZA = (146, 138, 128)
     COR_CIANO = (92, 224, 255)
     COR_PRATA = (206, 212, 220)
     COR_BRONZE = (212, 146, 86)
@@ -115,6 +118,18 @@ class HUD:
         "KWKCCCCKWK",
         ".KWWWWWWK.",
         "..KKKKKK..",
+    ]
+
+    SPRITE_RAIO = [
+        "....KKKK.",
+        "...KYYYK.",
+        "..KYYYK..",
+        ".KYYYYKK.",
+        "KYYYYYYK.",
+        "KKKKYYYK.",
+        "...KYYK..",
+        "..KYYK...",
+        "..KKK....",
     ]
 
     PALETA_PIXELS = {
@@ -237,6 +252,23 @@ class HUD:
         eh_canhao = "Canhao" in nome_classe
         return nome_exibicao, texto_municao, tempo_restante, eh_canhao
 
+    def _info_habilidade(
+        self, jogador: Combatente
+    ) -> tuple[str, tuple[int, int, int]]:
+        tempo_recarga = getattr(jogador, "tempo_recarga_habilidade", None)
+        if tempo_recarga is None:
+            tempo_recarga = getattr(jogador, "_tempo_recarga_habilidade", None)
+        if isinstance(tempo_recarga, (int, float)) and not isinstance(tempo_recarga, bool):
+            if tempo_recarga > 0:
+                return f"E {math.ceil(tempo_recarga)}s", self.COR_LARANJA
+            return "E OK", self.COR_VERDE
+
+        pronta = getattr(jogador, "habilidade_pronta", None)
+        if isinstance(pronta, bool):
+            return ("E OK", self.COR_VERDE) if pronta else ("E ...", self.COR_LARANJA)
+
+        return "E --", self.COR_CINZA
+
     def desenhar(
         self,
         tela: pygame.Surface,
@@ -254,12 +286,14 @@ class HUD:
         w_pontos = 152
         nome_arma, texto_municao, tempo_restante, eh_canhao = self._info_arma(jogador)
         w_arma = 228 if tempo_restante is not None else 188
+        texto_hab, cor_hab = self._info_habilidade(jogador)
+        w_hab = 104
         w_vivos = 98 if vivos is not None else 0
 
         margem_interna = self.MARGEM_X + 18
         largura_util = LARGURA_TELA - margem_interna * 2
-        larguras = [w_vida, w_pontos, w_arma] + ([w_vivos] if vivos is not None else [])
-        espaco = max(10, (largura_util - sum(larguras)) // max(1, len(larguras) - 1))
+        larguras = [w_vida, w_pontos, w_arma, w_hab] + ([w_vivos] if vivos is not None else [])
+        espaco = max(8, (largura_util - sum(larguras)) // max(1, len(larguras) - 1))
 
         # 1. Vidas (corações pixel-art)
         x_vida = margem_interna
@@ -302,7 +336,17 @@ class HUD:
             tela, self._fonte_valor, texto_arma, cor_arma, x_arma + 38, centro_y + 1, alinhar_centro_y=True
         )
 
-        # 4. Sobreviventes (mini bomber pixel + xN)
+        # 4. Habilidade especial ([E] + cooldown)
+        x_hab = x_arma + w_arma + espaco
+        self._desenhar_caixa_retro(tela, x_hab, caixa_y, w_hab, caixa_h)
+        self._desenhar_pixel_art(
+            tela, self.SPRITE_RAIO, x_hab + 8, centro_y - (len(self.SPRITE_RAIO) * 2) // 2, escala=2
+        )
+        self._desenhar_texto_retro(
+            tela, self._fonte_valor, texto_hab, cor_hab, x_hab + 32, centro_y + 1, alinhar_centro_y=True
+        )
+
+        # 5. Sobreviventes (mini bomber pixel + xN)
         if vivos is not None:
             x_vivos = LARGURA_TELA - margem_interna - w_vivos
             self._desenhar_caixa_retro(tela, x_vivos, caixa_y, w_vivos, caixa_h)

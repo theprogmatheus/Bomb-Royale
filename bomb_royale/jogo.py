@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 import pygame
 
+from .bloco import Bloco
 from .colisor import Colisor
 from .combatente import Combatente
 from .configuracoes import (
@@ -44,15 +45,46 @@ class Jogo:
         self._jogador: Jogador = self._criar_jogador()
         self._fase.adicionar_entidade(self._jogador)
         self._placar.registrar_combatente(self._jogador.nome)
-        inimigos = [
-            self._criar_inimigo("builder", COLUNAS - 2, LINHAS - 2),
-            self._criar_inimigo("kicker", COLUNAS - 2, 1),
-            self._criar_inimigo("jumper", 1, LINHAS - 2),
-        ]
+        self._combatentes: list[Combatente] = [self._jogador]
+        inimigos = self._criar_inimigos()
         for inimigo in inimigos:
             self._fase.adicionar_entidade(inimigo)
             self._placar.registrar_combatente(inimigo.nome)
+            self._combatentes.append(inimigo)
         self._teve_rivais: bool = len(self._combatentes_ativos()) > 1
+
+    def _posicoes_spawn_inimigos(self) -> list[tuple[int, int]]:
+        return [
+            (COLUNAS - 2, LINHAS - 2),
+            (COLUNAS - 2, 1),
+            (1, LINHAS - 2),
+            (COLUNAS // 2, LINHAS - 2),
+            (COLUNAS - 2, LINHAS // 2 - 1),
+            (COLUNAS // 2, 1),
+            (1, LINHAS // 2 - 1),
+        ]
+
+    def _liberar_zona_spawn(self, coluna: int, linha: int) -> None:
+        celulas = [
+            (coluna, linha),
+            (coluna - 1, linha),
+            (coluna + 1, linha),
+            (coluna, linha - 1),
+            (coluna, linha + 1),
+        ]
+        for col, lin in celulas:
+            for entidade in list(self._fase.obter_entidades(col, lin)):
+                if isinstance(entidade, Bloco) and entidade.destrutivel:
+                    self._fase.remover_entidade(entidade)
+
+    def _criar_inimigos(self) -> list[InimigoBot]:
+        posicoes = self._posicoes_spawn_inimigos()
+        inimigos: list[InimigoBot] = []
+        for indice, tipo in enumerate(FabricaInimigos.TIPOS):
+            coluna, linha = posicoes[indice % len(posicoes)]
+            self._liberar_zona_spawn(coluna, linha)
+            inimigos.append(self._criar_inimigo(tipo, coluna, linha))
+        return inimigos
 
     @property
     def jogador(self) -> Jogador:
@@ -100,7 +132,7 @@ class Jogo:
         if self._partida_encerrada:
             return
         self._fase.atualizar_fase(dt)
-        for combatente in self._combatentes_ativos():
+        for combatente in self._combatentes:
             self._placar.sincronizar_combatente(combatente)
         self._verificar_fim_de_partida()
 
