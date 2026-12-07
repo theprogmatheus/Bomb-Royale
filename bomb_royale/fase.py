@@ -20,6 +20,7 @@ from .configuracoes import (
 from .arma_canhao import ArmaCanhao
 from .canhao_pickup import CanhaoPickup
 from .combatente import Combatente
+from .mapa import Mapa, TipoCelula
 
 if TYPE_CHECKING:
     from .entidade import Entidade
@@ -29,7 +30,8 @@ class Fase:
     # Segundos que o canhão demora para reaparecer depois de sair de jogo.
     TEMPO_RESPAWN_CANHAO: ClassVar[float] = 10.0
 
-    def __init__(self) -> None:
+    def __init__(self, mapa: Mapa) -> None:
+        self._mapa: Mapa = mapa
         self._entidades: list[Entidade] = []
         self._tempo_respawn_canhao: float = self.TEMPO_RESPAWN_CANHAO
         self._fundo: pygame.Surface = self._carregar_fundo()
@@ -209,7 +211,7 @@ class Fase:
         livres: list[tuple[int, int]] = []
         for linha in range(LINHAS):
             for coluna in range(COLUNAS):
-                if Colisor.eh_caminho(coluna, linha) and (not (coluna, linha) in bloqueadas
+                if not self._mapa.eh_parede(coluna, linha) and (not (coluna, linha) in bloqueadas
                     and (coluna, linha) not in ocupadas):
                     livres.append((coluna, linha))
         return livres

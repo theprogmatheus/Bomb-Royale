@@ -45,7 +45,7 @@ class ArmaCanhao(Arma):
         while True:
             coluna += dx
             linha += dy
-            if Colisor.eh_parede(coluna, linha):
+            if fase.mapa.eh_parede(coluna, linha):
                 break
             celulas_atingidas.append((coluna, linha))
             if self._atingir_celula(coluna, linha, combatente, fase):

@@ -17,6 +17,7 @@ from bomb_royale.bloco import Bloco  # noqa: E402
 from bomb_royale.bomba import Bomba  # noqa: E402
 from bomb_royale.bot_builder import BotBuilder  # noqa: E402
 from bomb_royale.bot_kicker import BotKicker  # noqa: E402
+from bomb_royale.bot_smoker import BotSmoker  # noqa: E402
 from bomb_royale.canhao_pickup import CanhaoPickup  # noqa: E402
 from bomb_royale.colisor import Colisor  # noqa: E402
 from bomb_royale.combatente import Combatente  # noqa: E402
@@ -28,8 +29,10 @@ from bomb_royale.configuracoes import (  # noqa: E402
 from bomb_royale.explosao import Explosao  # noqa: E402
 from bomb_royale.fabrica_inimigos import FabricaInimigos  # noqa: E402
 from bomb_royale.fase import Fase  # noqa: E402
+from bomb_royale.fumaca import Fumaca  # noqa: E402
 from bomb_royale.inimigo_bot import InimigoBot  # noqa: E402
 from bomb_royale.jogo import Jogo  # noqa: E402
+from bomb_royale.rastro_canhao import RastroCanhao  # noqa: E402
 
 
 def arena_vazia() -> tuple[Jogo, Fase]:
@@ -301,6 +304,62 @@ class TestHabilidadesDosColegas(unittest.TestCase):
         outro._direcao_x, outro._direcao_y = 1, 0
         outro.usar_habilidade(self.fase)
         self.assertEqual(outro.celula, (6, 1))
+
+
+class TestDisparoDoCanhaoEFumaca(unittest.TestCase):
+    """Regressão do merge do PR #12: disparo, respawn do canhão e fumaça do Smoker (Lucas)."""
+
+    def setUp(self) -> None:
+        self.jogo, self.fase = arena_vazia()
+        self.jogador = self.jogo.jogador
+        self.jogador.mover(1, 0, 0.001, self.fase)  # vira para a direita
+
+    def disparar_canhao(self) -> None:
+        self.jogador.arma = ArmaCanhao()
+        self.jogador.arma.disparar(self.jogador, self.fase)
+
+    def test_tiro_para_na_parede_do_mapa(self) -> None:
+        self.disparar_canhao()
+        rastros = [e for e in self.fase.entidades if isinstance(e, RastroCanhao)]
+        self.assertEqual(len(rastros), 1)
+        self.assertEqual(rastros[0]._celulas, [(coluna, 1) for coluna in range(2, 14)])
+
+    def test_tiro_elimina_combatente_e_para_no_primeiro_bloco(self) -> None:
+        alvo = BotKicker(*Colisor.centro_da_celula(4, 1))
+        self.fase.adicionar_entidade(alvo)
+        primeiro = Bloco(7 * TAMANHO_CELULA, TAMANHO_CELULA, destrutivel=True)
+        depois = Bloco(9 * TAMANHO_CELULA, TAMANHO_CELULA, destrutivel=True)
+        self.fase.adicionar_entidade(primeiro)
+        self.fase.adicionar_entidade(depois)
+        self.disparar_canhao()
+        self.assertFalse(alvo.ativo)
+        self.assertFalse(primeiro.ativo)
+        self.assertTrue(depois.ativo)
+        self.assertEqual(self.jogador.pontuacao, 160)  # 150 pelo combatente + 10 pelo bloco
+
+    def test_tiro_detona_bomba(self) -> None:
+        bomba = colocar_bomba(self.jogo, self.fase, 5, 1)
+        self.disparar_canhao()
+        self.assertFalse(bomba.ativo)
+
+    def test_canhao_reaparece_em_celula_livre_depois_de_10s(self) -> None:
+        self.disparar_canhao()  # munição 0: o jogador volta para a ArmaBomba no próximo quadro
+        rodar(self.fase, int(9 * 30), dt=1 / 30)
+        self.assertFalse(any(isinstance(e, CanhaoPickup) for e in self.fase.entidades))
+        rodar(self.fase, int(1.5 * 30), dt=1 / 30)
+        pickups = [e for e in self.fase.entidades if isinstance(e, CanhaoPickup)]
+        self.assertEqual(len(pickups), 1)
+        celula = Colisor.obter_celula_grid(*pickups[0].retangulo.center)
+        self.assertFalse(self.fase.mapa.eh_parede(*celula))
+        self.assertNotIn(celula, self.fase.celulas_bloqueadas())
+
+    def test_fumaca_do_smoker_some_depois_de_5s(self) -> None:
+        smoker = BotSmoker(*Colisor.centro_da_celula(7, 5))
+        self.fase.adicionar_entidade(smoker)
+        smoker.usar_habilidade(self.fase)
+        self.assertTrue(any(isinstance(e, Fumaca) for e in self.fase.entidades))
+        rodar(self.fase, int(5.2 * 30), dt=1 / 30)
+        self.assertFalse(any(isinstance(e, Fumaca) for e in self.fase.entidades))
 
 
 if __name__ == "__main__":
