@@ -14,12 +14,12 @@
   - [OK] Gerar blocos destrutíveis (`Bloco(x, y, destrutivel=True)`) aleatoriamente na `Fase` (mantendo cantos de spawn livres).
 - **Checklist Mostra Final (até 02/12):**
   - [OK] Explosão destrói blocos destrutíveis, aplica dano em combatentes e soma pontos para o autor da bomba.
-  - [ ] Implementar habilidade do `BotBuilder` (posicionar até 5 blocos destrutíveis com delay de 3s).
-  - [ ] IA básica em `InimigoBot` para soltar bombas e tentar desviar da zona de explosão.
+  - [OK] Implementar habilidade do `BotBuilder` (posicionar até 5 blocos destrutíveis com delay de 3s).
+  - [OK] IA básica em `InimigoBot` para soltar bombas e tentar desviar da zona de explosão.
 - **Pendências adicionais (última entrega):**
   - [ ] **Mapa fixo por matriz:** substituir o sorteio de `_criar_arena` (`CHANCE_BLOCO_DESTRUTIVEL`) por um layout em matriz de strings 15x13 (`#` parede, `+` destrutível, `.` vazio, `P`/`B` spawns), em `bomb_royale/mapa.py` ou `assets/mapa.txt`. `Fase` lê o mapa; `_eh_parede`/`_eh_zona_spawn` e a regra duplicada em `Colisor.eh_parede` passam a ler dele; spawns de jogador e bots (hoje em `jogo.py`) vêm do mapa; remover `CHANCE_BLOCO_DESTRUTIVEL`. Opcional: vários mapas sorteados a cada partida.
-  - [ ] **API de `Bomba` para as habilidades dos colegas:** método para detonar a bomba na hora (Canhão da Lucas) e para deslizá-la pelo grid até um obstáculo (Kicker do Gustavo).
-  - [ ] **`Combatente` chamar `arma.atualizar(dt)` e trocar `ArmaCanhao` expirada de volta para `ArmaBomba`** (hoje o canhão nunca expira e o jogador fica sem arma após disparar).
+  - [OK] **API de `Bomba` para as habilidades dos colegas:** `Bomba.chutar(dx, dy)` desliza a bomba até um obstáculo (Kicker do Gustavo); para detonar (Canhão da Lucas) basta `bomba.receber_dano(1)`.
+  - [OK] **`Combatente` chama `arma.atualizar(dt)` e volta para a `ArmaBomba` quando a `ArmaCanhao` expira** (`_atualizar_arma`, `Arma.expirada`, `direcao_olhando`).
   - [ ] **`Jogador.usar_habilidade` (tecla `E`)** hoje é `pass`: definir com o grupo qual habilidade o jogador tem (Kicker, conforme a proposta) e implementar.
   - [ ] Integrar e testar as habilidades dos colegas na arena depois do merge (Kicker, Jumper, Smoker, Canhão).
   - [ ] Atualizar `docs/REGISTRO_IA.md`, o diagrama de classes e o PDF de entrega com o que for feito na minha parte.

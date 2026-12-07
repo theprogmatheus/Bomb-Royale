@@ -99,6 +99,57 @@ class Fase:
                 entidades.append(entidade)
         return entidades
 
+    def celulas_bloqueadas(self) -> set[tuple[int, int]]:
+        """Células ocupadas por um Bloco ou uma Bomba ativos."""
+        return {
+            Colisor.obter_celula_grid(*e.retangulo.center)
+            for e in self._entidades
+            if e.ativo and isinstance(e, (Bloco, Bomba))
+        }
+
+    def celulas_destrutiveis(self) -> set[tuple[int, int]]:
+        return {
+            Colisor.obter_celula_grid(*bloco.retangulo.center)
+            for bloco in self.blocos
+            if bloco.destrutivel
+        }
+
+    def celulas_de_alcance(
+        self,
+        coluna: int,
+        linha: int,
+        raio: int,
+        destrutiveis: set[tuple[int, int]] | None = None,
+    ) -> list[tuple[int, int]]:
+        """Células atingidas por uma explosão que parte de (coluna, linha).
+
+        Segue a mesma regra de `Explosao`: o raio para na parede e inclui o
+        primeiro bloco destrutível encontrado, sem passar dele.
+        """
+        if destrutiveis is None:
+            destrutiveis = self.celulas_destrutiveis()
+        celulas = [(coluna, linha)]
+        for passo_coluna, passo_linha in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            for i in range(1, raio + 1):
+                alvo = (coluna + passo_coluna * i, linha + passo_linha * i)
+                if Colisor.eh_parede(*alvo):
+                    break
+                celulas.append(alvo)
+                if alvo in destrutiveis:
+                    break
+        return celulas
+
+    def zona_de_perigo(self) -> set[tuple[int, int]]:
+        """Células que serão atingidas pelas bombas atualmente na arena."""
+        bombas = self.bombas
+        if not bombas:
+            return set()
+        destrutiveis = self.celulas_destrutiveis()
+        perigo: set[tuple[int, int]] = set()
+        for bomba in bombas:
+            perigo.update(self.celulas_de_alcance(*bomba.celula, bomba.raio, destrutiveis))
+        return perigo
+
     def colide_com_bloco(self, entidade: Entidade) -> bool:
         return any(Colisor.verificar(entidade, bloco) for bloco in self.blocos)
 
