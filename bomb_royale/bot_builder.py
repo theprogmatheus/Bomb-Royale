@@ -9,10 +9,12 @@ from .combatente import Combatente
 from .configuracoes import (
     COOLDOWN_HABILIDADE_BUILDER,
     MAX_BLOCOS_BUILDER,
+    MIN_CELULAS_LIVRES_BUILDER,
     SPRITE_BOT_BUILDER,
     TAMANHO_CELULA,
 )
 from .inimigo_bot import InimigoBot
+from .navegacao import Navegacao
 
 if TYPE_CHECKING:
     from .fase import Fase
@@ -49,6 +51,14 @@ class BotBuilder(InimigoBot):
         if (coluna, linha) in fase.celulas_bloqueadas() or Colisor.eh_parede(coluna, linha):
             return False
         if fase.obter_entidades(coluna, linha):
+            return False
+        # Não pode se emparedar: depois do bloco, ainda precisa de espaço para andar.
+        livres = Navegacao.contar_alcancaveis(
+            self.celula,
+            fase.celulas_bloqueadas() | {(coluna, linha)},
+            MIN_CELULAS_LIVRES_BUILDER,
+        )
+        if livres < MIN_CELULAS_LIVRES_BUILDER:
             return False
         bloco = Bloco(coluna * TAMANHO_CELULA, linha * TAMANHO_CELULA, destrutivel=True)
         return not any(
