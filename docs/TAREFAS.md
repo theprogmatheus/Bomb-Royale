@@ -21,7 +21,7 @@
   - [OK] **API de `Bomba` para as habilidades dos colegas:** `Bomba.chutar(dx, dy)` desliza a bomba até um obstáculo (Kicker do Gustavo); para detonar (Canhão da Lucas) basta `bomba.receber_dano(1)`.
   - [OK] **`Combatente` chama `arma.atualizar(dt)` e volta para a `ArmaBomba` quando a `ArmaCanhao` expira** (`_atualizar_arma`, `Arma.expirada`, `direcao_olhando`).
   - [OK] **`Jogador.usar_habilidade` (tecla `E`):** o jogador (Kicker, conforme a proposta) chuta a bomba da célula à frente; cooldown de 60s que só começa quando há bomba para chutar.
-  - [OK] Integrar e testar as habilidades dos colegas na arena: Kicker e Jumper testados (`tests/test_armas_e_bots.py`). **Pendente, com a Lucas:** disparo real do `ArmaCanhao`, respawn do `CanhaoPickup` e habilidade do `BotSmoker` continuam esqueleto.
+  - [OK] Integrar e testar as habilidades dos colegas na arena: Kicker, Jumper, disparo e respawn do canhão e fumaça do `BotSmoker` testados em `tests/test_armas_e_bots.py`. O merge do canhão (PR #12) fazia o jogo fechar ao abrir; corrigido no PR #13.
   - [OK] Atualizar `docs/REGISTRO_IA.md`, o diagrama de classes (`docs/diagrama-de-classes-bomb-royale.png`) e o PDF de entrega (`docs/Entrega_Final_Bomb_Royale.pdf`) com o que foi feito na minha parte.
 
 ---
