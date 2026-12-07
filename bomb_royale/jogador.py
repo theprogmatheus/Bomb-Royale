@@ -45,5 +45,6 @@ class Jogador(Combatente):
 
     def atualizar(self, dt: float, fase: Fase) -> None:
         self.processar_input(fase)
+        self._atualizar_arma(dt)
         self.mover(self._direcao_x, self._direcao_y, dt, fase)
         self._atualizar_animacao(dt)

@@ -112,6 +112,7 @@ class InimigoBot(Combatente):
     # --- laço principal --------------------------------------------------
 
     def atualizar(self, dt: float, fase: Fase) -> None:
+        self._atualizar_arma(dt)
         self._tempo_ate_bomba = max(0.0, self._tempo_ate_bomba - dt)
         perigo = fase.zona_de_perigo()
         fugindo = self.celula in perigo

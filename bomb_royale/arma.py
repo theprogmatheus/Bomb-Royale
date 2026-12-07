@@ -34,6 +34,11 @@ class Arma(ABC):
         tem_municao = self._municao is None or self._municao > 0
         return self._tempo_recarga <= 0 and tem_municao
 
+    @property
+    def expirada(self) -> bool:
+        """Se True, o Combatente descarta esta arma e volta para a arma base."""
+        return False
+
     def atualizar(self, dt: float) -> None:
         if self._tempo_recarga > 0:
             self._tempo_recarga = max(0.0, self._tempo_recarga - dt)

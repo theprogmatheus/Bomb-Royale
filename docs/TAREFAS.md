@@ -7,15 +7,22 @@
 - **Requisitos de POO cobertos:** Composição (`Combatente` contém `Arma`), Polimorfismo (`Bomba` e `Explosao` herdando de `Entidade` e rodando no mesmo laço da `Fase`).
 - **Checklist Etapa 3 (até 26/11):**
   - [OK] Subir o **Passo 0 (Contrato)** na `main` e adicionar os 3 colegas como Collaborators.
-  - [ ] Criar `Bomba(Entidade)` (timer até explodir, desenha bomba na tela) e `Explosao(Entidade)` (timer curto, desenha explosão em cruz).
+  - [OK] Criar `Bomba(Entidade)` (timer até explodir, desenha bomba na tela) e `Explosao(Entidade)` (timer curto, desenha explosão em cruz).
   - [OK] Criar `ArmaBomba(Arma)` que instancia `Bomba` na posição do combatente e adiciona na `fase`.
   - [OK] Adicionar composição `self._arma` (com `@property` e setter) e atributo `_pontuacao` no `Combatente`.
   - [OK] Conectar tecla `Espaço` no `Jogador` para disparar arma e tecla `E` para `usar_habilidade(fase)`.
-  - [ ] Gerar blocos destrutíveis (`Bloco(x, y, destrutivel=True)`) aleatoriamente na `Fase` (mantendo cantos de spawn livres).
+  - [OK] Gerar blocos destrutíveis (`Bloco(x, y, destrutivel=True)`) aleatoriamente na `Fase` (mantendo cantos de spawn livres).
 - **Checklist Mostra Final (até 02/12):**
-  - [ ] Explosão destrói blocos destrutíveis, aplica dano em combatentes e soma pontos para o autor da bomba.
+  - [OK] Explosão destrói blocos destrutíveis, aplica dano em combatentes e soma pontos para o autor da bomba.
   - [OK] Implementar habilidade do `BotBuilder` (posicionar até 5 blocos destrutíveis com delay de 3s).
   - [OK] IA básica em `InimigoBot` para soltar bombas e tentar desviar da zona de explosão.
+- **Pendências adicionais (última entrega):**
+  - [ ] **Mapa fixo por matriz:** substituir o sorteio de `_criar_arena` (`CHANCE_BLOCO_DESTRUTIVEL`) por um layout em matriz de strings 15x13 (`#` parede, `+` destrutível, `.` vazio, `P`/`B` spawns), em `bomb_royale/mapa.py` ou `assets/mapa.txt`. `Fase` lê o mapa; `_eh_parede`/`_eh_zona_spawn` e a regra duplicada em `Colisor.eh_parede` passam a ler dele; spawns de jogador e bots (hoje em `jogo.py`) vêm do mapa; remover `CHANCE_BLOCO_DESTRUTIVEL`. Opcional: vários mapas sorteados a cada partida.
+  - [OK] **API de `Bomba` para as habilidades dos colegas:** `Bomba.chutar(dx, dy)` desliza a bomba até um obstáculo (Kicker do Gustavo); para detonar (Canhão da Lucas) basta `bomba.receber_dano(1)`.
+  - [OK] **`Combatente` chama `arma.atualizar(dt)` e volta para a `ArmaBomba` quando a `ArmaCanhao` expira** (`_atualizar_arma`, `Arma.expirada`, `direcao_olhando`).
+  - [ ] **`Jogador.usar_habilidade` (tecla `E`)** hoje é `pass`: definir com o grupo qual habilidade o jogador tem (Kicker, conforme a proposta) e implementar.
+  - [ ] Integrar e testar as habilidades dos colegas na arena depois do merge (Kicker, Jumper, Smoker, Canhão).
+  - [ ] Atualizar `docs/REGISTRO_IA.md`, o diagrama de classes e o PDF de entrega com o que for feito na minha parte.
 
 ---
 
