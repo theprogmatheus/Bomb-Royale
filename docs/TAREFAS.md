@@ -20,9 +20,9 @@
   - [OK] **Mapa fixo por bitmap:** `assets/maps/*.png` (15x13, 1 pixel por célula: preto = parede, cinza = destrutível, branco = livre), carregado por `bomb_royale/mapa.py` (`Mapa.carregar`, validações, sorteio). Partida com 4 combatentes, um por canto (jogador + 3 bots sorteados entre os 5 tipos); `Fase.celula_livre_aleatoria()` disponível para o respawn do canhão.
   - [OK] **API de `Bomba` para as habilidades dos colegas:** `Bomba.chutar(dx, dy)` desliza a bomba até um obstáculo (Kicker do Gustavo); para detonar (Canhão da Lucas) basta `bomba.receber_dano(1)`.
   - [OK] **`Combatente` chama `arma.atualizar(dt)` e volta para a `ArmaBomba` quando a `ArmaCanhao` expira** (`_atualizar_arma`, `Arma.expirada`, `direcao_olhando`).
-  - [ ] **`Jogador.usar_habilidade` (tecla `E`)** hoje é `pass`: definir com o grupo qual habilidade o jogador tem (Kicker, conforme a proposta) e implementar.
-  - [ ] Integrar e testar as habilidades dos colegas na arena depois do merge (Kicker, Jumper, Smoker, Canhão).
-  - [ ] Atualizar `docs/REGISTRO_IA.md`, o diagrama de classes e o PDF de entrega com o que for feito na minha parte.
+  - [OK] **`Jogador.usar_habilidade` (tecla `E`):** o jogador (Kicker, conforme a proposta) chuta a bomba da célula à frente; cooldown de 60s que só começa quando há bomba para chutar.
+  - [OK] Integrar e testar as habilidades dos colegas na arena: Kicker e Jumper testados (`tests/test_armas_e_bots.py`). **Pendente, com a Lucas:** disparo real do `ArmaCanhao`, respawn do `CanhaoPickup` e habilidade do `BotSmoker` continuam esqueleto.
+  - [OK] Atualizar `docs/REGISTRO_IA.md`, o diagrama de classes (`docs/diagrama-de-classes-bomb-royale.png`) e o PDF de entrega (`docs/Entrega_Final_Bomb_Royale.pdf`) com o que foi feito na minha parte.
 
 ---
 
