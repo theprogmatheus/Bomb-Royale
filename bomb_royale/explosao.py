@@ -84,7 +84,7 @@ class Explosao(Entidade):
             for direcao in range(4): # 0 = esquerda, 1 = cima, 2 = direita, 3 = baixo
                 for i in range(1, self.__raio + 1):
                     coluna, linha = self.__calcular_direcao(origem_coluna, origem_linha, direcao, i)
-                    if (Colisor.eh_parede(coluna, linha)):
+                    if (fase.mapa.eh_parede(coluna, linha)):
                         # Corrige o anterior para ponta se não for o centro
                         if (i > 1):
                             self.__celulas[-1] = (self.__celulas[-1][0], self.__celulas[-1][1], "ponta", self.__celulas[-1][3])

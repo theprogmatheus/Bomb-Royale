@@ -5,6 +5,7 @@ from abc import abstractmethod
 from typing import ClassVar, TYPE_CHECKING
 
 from .arma_bomba import ArmaBomba
+from .colisor import Colisor
 from .combatente import Combatente
 from .configuracoes import VELOCIDADE_INIMIGO
 from .navegacao import Celula, Navegacao
@@ -18,9 +19,14 @@ class InimigoBot(Combatente):
     DIRECOES: ClassVar[list[tuple[int, int]]] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
     INTERVALO_DECISAO: ClassVar[float] = 1.0
     # Espera aleatória entre uma bomba e a próxima, para o bot não sair bombardeando.
-    INTERVALO_BOMBA: ClassVar[tuple[float, float]] = (2.0, 5.0)
+    INTERVALO_BOMBA: ClassVar[tuple[float, float]] = (1.5, 4.0)
     # Só solta a bomba se houver rota de fuga com no máximo este número de células.
     MAX_PASSOS_FUGA: ClassVar[int] = 4
+    # Busca de alvo: até onde procurar, de quanto em quanto tempo replanejar e
+    # quantas células um rival "vale" a mais que um bloco destrutível.
+    MAX_PASSOS_ALVO: ClassVar[int] = 14
+    INTERVALO_REPLANEJAR: ClassVar[float] = 0.6
+    BONUS_RIVAL: ClassVar[int] = 4
 
     def __init__(
         self, nome: str, x: float, y: float, caminho_sprite: str | Path
@@ -30,6 +36,10 @@ class InimigoBot(Combatente):
         self._direcao_y: int = 0
         self._tempo_desde_decisao: float = self.INTERVALO_DECISAO
         self._tempo_ate_bomba: float = random.uniform(*self.INTERVALO_BOMBA)
+        # Rota até o ponto de onde vale soltar uma bomba (lista de células).
+        self._rota: list[Celula] = []
+        self._esperando: bool = False
+        self._tempo_ate_replanejar: float = 0.0
 
     @abstractmethod
     def tomar_decisao(self, fase: Fase) -> None:
@@ -78,18 +88,36 @@ class InimigoBot(Combatente):
 
     # --- ataque ----------------------------------------------------------
 
-    def _vale_soltar_bomba(self, fase: Fase, alcance: list[Celula]) -> bool:
-        """True se a explosão atingiria um bloco destrutível ou um rival."""
-        origem = self.celula
-        destrutiveis = fase.celulas_destrutiveis()
-        if any(c in destrutiveis for c in alcance if c != origem):
-            return True
-        rivais = (
+    def _celulas_dos_rivais(self, fase: Fase) -> set[Celula]:
+        return {
             e.celula
             for e in fase.entidades
             if isinstance(e, Combatente) and e.ativo and e is not self
+        }
+
+    def _avaliar_ponto(
+        self,
+        fase: Fase,
+        celula: Celula,
+        raio: int,
+        destrutiveis: set[Celula],
+        rivais: set[Celula],
+        bloqueadas: set[Celula],
+        perigo: set[Celula],
+    ) -> str | None:
+        """Diz o que uma bomba solta em `celula` atingiria ("rival" ou "bloco"),
+        ou None se não atinge nada ou se não haveria rota de fuga."""
+        alcance = fase.celulas_de_alcance(*celula, raio, destrutiveis)
+        if any(c in rivais for c in alcance):
+            alvo = "rival"
+        elif any(c in destrutiveis for c in alcance if c != celula):
+            alvo = "bloco"
+        else:
+            return None
+        rota = Navegacao.caminho_ate_seguranca(
+            celula, bloqueadas, perigo | set(alcance), self.MAX_PASSOS_FUGA
         )
-        return any(celula in alcance for celula in rivais)
+        return alvo if rota is not None else None
 
     def _tentar_soltar_bomba(self, fase: Fase, perigo: set[Celula]) -> None:
         if self._tempo_ate_bomba > 0:
@@ -97,17 +125,87 @@ class InimigoBot(Combatente):
         arma = self.arma
         if not isinstance(arma, ArmaBomba) or not arma.pronta:
             return
-        origem = self.celula
-        alcance = fase.celulas_de_alcance(*origem, arma.raio)
-        if not self._vale_soltar_bomba(fase, alcance):
-            return
-        rota = Navegacao.caminho_ate_seguranca(
-            origem, fase.celulas_bloqueadas(), perigo | set(alcance), self.MAX_PASSOS_FUGA
+        alvo = self._avaliar_ponto(
+            fase,
+            self.celula,
+            arma.raio,
+            fase.celulas_destrutiveis(),
+            self._celulas_dos_rivais(fase),
+            fase.celulas_bloqueadas(),
+            perigo,
         )
-        if rota is None:
+        if alvo is None:
             return
         arma.disparar(self, fase)
         self._tempo_ate_bomba = random.uniform(*self.INTERVALO_BOMBA)
+
+    # --- busca de alvo ---------------------------------------------------
+
+    def _pode_atacar(self) -> bool:
+        return isinstance(self.arma, ArmaBomba) and self.arma.pronta
+
+    def _planejar(self, fase: Fase, perigo: set[Celula]) -> None:
+        """Escolhe a célula mais próxima de onde vale soltar uma bomba e traça a rota."""
+        arma = self.arma
+        if not isinstance(arma, ArmaBomba):
+            return
+        bloqueadas = fase.celulas_bloqueadas()
+        destrutiveis = fase.celulas_destrutiveis()
+        rivais = self._celulas_dos_rivais(fase)
+        ordem, anteriores = Navegacao.alcancaveis(
+            self.celula, bloqueadas, perigo, self.MAX_PASSOS_ALVO
+        )
+        melhor: Celula | None = None
+        melhor_pontos = 0
+        for celula, passos in ordem:
+            if melhor is not None and passos - self.BONUS_RIVAL >= melhor_pontos:
+                break
+            alvo = self._avaliar_ponto(
+                fase, celula, arma.raio, destrutiveis, rivais, bloqueadas, perigo
+            )
+            if alvo is None:
+                continue
+            pontos = passos - (self.BONUS_RIVAL if alvo == "rival" else 0)
+            if melhor is None or pontos < melhor_pontos:
+                melhor, melhor_pontos = celula, pontos
+        if melhor is None:
+            self._rota = []
+            self._esperando = False
+            return
+        self._rota = Navegacao.caminho_ate(melhor, anteriores)
+        self._esperando = not self._rota
+
+    def _rota_invalida(self, fase: Fase, perigo: set[Celula]) -> bool:
+        if not self._rota:
+            return False
+        proxima = self._rota[0]
+        return proxima in perigo or proxima in fase.celulas_bloqueadas()
+
+    def _seguir_rota(self, dt: float, fase: Fase, perigo: set[Celula]) -> None:
+        """Sem perigo, vai até um ponto de ataque; sem alvo, mantém o passeio aleatório."""
+        if not self._pode_atacar():
+            self._rota = []
+            self._esperando = False
+            return
+        self._tempo_ate_replanejar -= dt
+        if self._tempo_ate_replanejar <= 0 or self._rota_invalida(fase, perigo):
+            self._planejar(fase, perigo)
+            self._tempo_ate_replanejar = self.INTERVALO_REPLANEJAR
+
+        tolerancia = max(4.0, 1.6 * self.velocidade * dt)
+        while self._rota:
+            centro_x, centro_y = Colisor.centro_da_celula(*self._rota[0])
+            desvio_x, desvio_y = centro_x - self.x, centro_y - self.y
+            if abs(desvio_x) > tolerancia or abs(desvio_y) > tolerancia:
+                if abs(desvio_x) >= abs(desvio_y):
+                    self._direcao_x, self._direcao_y = (1 if desvio_x > 0 else -1), 0
+                else:
+                    self._direcao_x, self._direcao_y = 0, (1 if desvio_y > 0 else -1)
+                return
+            self._rota.pop(0)
+            self._esperando = not self._rota
+        if self._esperando:
+            self._direcao_x, self._direcao_y = 0, 0
 
     # --- laço principal --------------------------------------------------
 
@@ -118,16 +216,24 @@ class InimigoBot(Combatente):
         fugindo = self.celula in perigo
 
         if fugindo:
+            self._rota = []
+            self._esperando = False
+            self._tempo_ate_replanejar = 0.0
             self._fugir(fase, perigo)
         else:
             self._tempo_desde_decisao += dt
             if self._tempo_desde_decisao >= self.INTERVALO_DECISAO:
                 self.tomar_decisao(fase)
+            self._seguir_rota(dt, fase, perigo)
             self._evitar_perigo(fase, perigo)
             self._tentar_soltar_bomba(fase, perigo)
 
         moveu = self.mover(self._direcao_x, self._direcao_y, dt, fase)
-        if not moveu and not fugindo:
+        if fugindo or self._esperando:
+            pass
+        elif not moveu:
+            self._rota = []
+            self._tempo_ate_replanejar = 0.0
             self.tomar_decisao(fase)
             self._evitar_perigo(fase, perigo)
 

@@ -59,7 +59,7 @@ class BotJumper(InimigoBot):
         tem_algo_na_vizinha = self.tem_obstaculo(fase, vizinha[0], vizinha[1])
         tem_algo_no_destino = self.tem_obstaculo(fase, destino[0], destino[1])
 
-        if tem_algo_na_vizinha and not tem_algo_no_destino and Colisor.eh_caminho(destino[0], destino[1]):
+        if tem_algo_na_vizinha and not tem_algo_no_destino and not fase.mapa.eh_parede(destino[0], destino[1]):
             return destino
         return None
 

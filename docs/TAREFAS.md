@@ -17,7 +17,7 @@
   - [OK] Implementar habilidade do `BotBuilder` (posicionar até 5 blocos destrutíveis com delay de 3s).
   - [OK] IA básica em `InimigoBot` para soltar bombas e tentar desviar da zona de explosão.
 - **Pendências adicionais (última entrega):**
-  - [ ] **Mapa fixo por matriz:** substituir o sorteio de `_criar_arena` (`CHANCE_BLOCO_DESTRUTIVEL`) por um layout em matriz de strings 15x13 (`#` parede, `+` destrutível, `.` vazio, `P`/`B` spawns), em `bomb_royale/mapa.py` ou `assets/mapa.txt`. `Fase` lê o mapa; `_eh_parede`/`_eh_zona_spawn` e a regra duplicada em `Colisor.eh_parede` passam a ler dele; spawns de jogador e bots (hoje em `jogo.py`) vêm do mapa; remover `CHANCE_BLOCO_DESTRUTIVEL`. Opcional: vários mapas sorteados a cada partida.
+  - [OK] **Mapa fixo por bitmap:** `assets/maps/*.png` (15x13, 1 pixel por célula: preto = parede, cinza = destrutível, branco = livre), carregado por `bomb_royale/mapa.py` (`Mapa.carregar`, validações, sorteio). Partida com 4 combatentes, um por canto (jogador + 3 bots sorteados entre os 5 tipos); `Fase.celula_livre_aleatoria()` disponível para o respawn do canhão.
   - [OK] **API de `Bomba` para as habilidades dos colegas:** `Bomba.chutar(dx, dy)` desliza a bomba até um obstáculo (Kicker do Gustavo); para detonar (Canhão da Lucas) basta `bomba.receber_dano(1)`.
   - [OK] **`Combatente` chama `arma.atualizar(dt)` e volta para a `ArmaBomba` quando a `ArmaCanhao` expira** (`_atualizar_arma`, `Arma.expirada`, `direcao_olhando`).
   - [ ] **`Jogador.usar_habilidade` (tecla `E`)** hoje é `pass`: definir com o grupo qual habilidade o jogador tem (Kicker, conforme a proposta) e implementar.

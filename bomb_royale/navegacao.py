@@ -52,12 +52,52 @@ class Navegacao:
                     continue
                 anteriores[vizinha] = atual
                 if vizinha not in perigo:
-                    return Navegacao._reconstruir(vizinha, anteriores)
+                    return Navegacao.caminho_ate(vizinha, anteriores)
                 fila.append((vizinha, passos + 1))
         return None
 
     @staticmethod
-    def _reconstruir(destino: Celula, anteriores: dict[Celula, Celula | None]) -> list[Celula]:
+    def alcancaveis(
+        origem: Celula,
+        bloqueadas: set[Celula],
+        proibidas: set[Celula],
+        max_passos: int,
+    ) -> tuple[list[tuple[Celula, int]], dict[Celula, Celula | None]]:
+        """Células alcançáveis em ordem de distância, sem entrar em `bloqueadas`
+        nem em `proibidas` (a origem é sempre incluída).
+
+        Devolve (lista de (célula, passos), anteriores); use `caminho_ate` com
+        `anteriores` para reconstruir a rota até uma célula.
+        """
+        anteriores: dict[Celula, Celula | None] = {origem: None}
+        ordem: list[tuple[Celula, int]] = [(origem, 0)]
+        fila: deque[tuple[Celula, int]] = deque([(origem, 0)])
+        while fila:
+            atual, passos = fila.popleft()
+            if passos >= max_passos:
+                continue
+            for vizinha in Navegacao.vizinhas_livres(atual, bloqueadas):
+                if vizinha in anteriores or vizinha in proibidas:
+                    continue
+                anteriores[vizinha] = atual
+                ordem.append((vizinha, passos + 1))
+                fila.append((vizinha, passos + 1))
+        return ordem, anteriores
+
+    @staticmethod
+    def contar_alcancaveis(origem: Celula, bloqueadas: set[Celula], limite: int) -> int:
+        """Quantas células o combatente alcança a partir de `origem` (para em `limite`)."""
+        vistas = {origem}
+        fila = deque([origem])
+        while fila and len(vistas) < limite:
+            for vizinha in Navegacao.vizinhas_livres(fila.popleft(), bloqueadas):
+                if vizinha not in vistas:
+                    vistas.add(vizinha)
+                    fila.append(vizinha)
+        return min(len(vistas), limite)
+
+    @staticmethod
+    def caminho_ate(destino: Celula, anteriores: dict[Celula, Celula | None]) -> list[Celula]:
         caminho: list[Celula] = []
         atual: Celula | None = destino
         while atual is not None and anteriores[atual] is not None:

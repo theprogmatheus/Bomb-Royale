@@ -11,7 +11,6 @@ from .bomba import Bomba
 from .colisor import Colisor
 from .configuracoes import (
     ALTURA_TELA,
-    CHANCE_BLOCO_DESTRUTIVEL,
     COLUNAS,
     IMAGEM_FUNDO,
     LARGURA_TELA,
@@ -19,17 +18,23 @@ from .configuracoes import (
     TAMANHO_CELULA,
 )
 from .canhao_pickup import CanhaoPickup
+from .mapa import Mapa, TipoCelula
 
 if TYPE_CHECKING:
     from .entidade import Entidade
 
 
 class Fase:
-    def __init__(self) -> None:
+    def __init__(self, mapa: Mapa) -> None:
+        self._mapa: Mapa = mapa
         self._entidades: list[Entidade] = []
         self._fundo: pygame.Surface = self._carregar_fundo()
         self._criar_arena()
         self._criar_canhao_pickup()
+
+    @property
+    def mapa(self) -> Mapa:
+        return self._mapa
 
     @property
     def entidades(self) -> list[Entidade]:
@@ -55,26 +60,12 @@ class Fase:
     def _criar_arena(self) -> None:
         for linha in range(LINHAS):
             for coluna in range(COLUNAS):
+                tipo = self._mapa.tipo(coluna, linha)
+                if tipo is TipoCelula.LIVRE:
+                    continue
                 x = coluna * TAMANHO_CELULA
                 y = linha * TAMANHO_CELULA
-                if self._eh_parede(coluna, linha):
-                    self.adicionar_entidade(Bloco(x, y))
-                elif not self._eh_zona_spawn(coluna, linha) and random.random() < CHANCE_BLOCO_DESTRUTIVEL:
-                    self.adicionar_entidade(Bloco(x, y, destrutivel=True))
-
-    def _eh_parede(self, coluna: int, linha: int) -> bool:
-        borda = coluna in (0, COLUNAS - 1) or linha in (0, LINHAS - 1)
-        pilar = coluna % 2 == 0 and linha % 2 == 0
-        return borda or pilar
-
-    def _eh_zona_spawn(self, coluna: int, linha: int) -> bool:
-        cantos_livres = {
-            (1, 1), (2, 1), (1, 2),
-            (COLUNAS - 2, 1), (COLUNAS - 3, 1), (COLUNAS - 2, 2),
-            (1, LINHAS - 2), (2, LINHAS - 2), (1, LINHAS - 3),
-            (COLUNAS - 2, LINHAS - 2), (COLUNAS - 3, LINHAS - 2), (COLUNAS - 2, LINHAS - 3),
-        }
-        return (coluna, linha) in cantos_livres
+                self.adicionar_entidade(Bloco(x, y, destrutivel=tipo is TipoCelula.DESTRUTIVEL))
 
     def posicao_na_celula(
         self, coluna: int, linha: int, largura: int, altura: int
@@ -132,7 +123,7 @@ class Fase:
         for passo_coluna, passo_linha in ((-1, 0), (1, 0), (0, -1), (0, 1)):
             for i in range(1, raio + 1):
                 alvo = (coluna + passo_coluna * i, linha + passo_linha * i)
-                if Colisor.eh_parede(*alvo):
+                if self._mapa.eh_parede(*alvo):
                     break
                 celulas.append(alvo)
                 if alvo in destrutiveis:
@@ -149,6 +140,21 @@ class Fase:
         for bomba in bombas:
             perigo.update(self.celulas_de_alcance(*bomba.celula, bomba.raio, destrutiveis))
         return perigo
+
+    def celula_livre_aleatoria(self) -> tuple[int, int] | None:
+        """Célula sem parede, bloco nem outra entidade (ex.: respawn do canhão)."""
+        ocupadas = {
+            Colisor.obter_celula_grid(*e.retangulo.center)
+            for e in self._entidades
+            if e.ativo
+        }
+        livres = [
+            (coluna, linha)
+            for linha in range(LINHAS)
+            for coluna in range(COLUNAS)
+            if self._mapa.tipo(coluna, linha) is TipoCelula.LIVRE and (coluna, linha) not in ocupadas
+        ]
+        return random.choice(livres) if livres else None
 
     def colide_com_bloco(self, entidade: Entidade) -> bool:
         return any(Colisor.verificar(entidade, bloco) for bloco in self.blocos)
@@ -175,6 +181,6 @@ class Fase:
             entidade.desenhar(tela)
 
     def _criar_canhao_pickup(self) -> None:
-        coluna, linha = COLUNAS//2, LINHAS//2
+        coluna, linha = self._mapa.centro
         x, y = self.posicao_na_celula(coluna, linha, CanhaoPickup.TAMANHO, CanhaoPickup.TAMANHO)
         self.adicionar_entidade(CanhaoPickup(x, y))
