@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import random
 from collections.abc import Container
-from typing import TYPE_CHECKING
+from typing import ClassVar, TYPE_CHECKING
 
 import pygame
 
@@ -18,15 +18,21 @@ from .configuracoes import (
     LINHAS,
     TAMANHO_CELULA,
 )
+from .arma_canhao import ArmaCanhao
 from .canhao_pickup import CanhaoPickup
+from .combatente import Combatente
 
 if TYPE_CHECKING:
     from .entidade import Entidade
 
 
 class Fase:
+    # Segundos que o canhão demora para reaparecer depois de sair de jogo.
+    TEMPO_RESPAWN_CANHAO: ClassVar[float] = 10.0
+
     def __init__(self) -> None:
         self._entidades: list[Entidade] = []
+        self._tempo_respawn_canhao: float = self.TEMPO_RESPAWN_CANHAO
         self._fundo: pygame.Surface = self._carregar_fundo()
         self._criar_arena()
         self._criar_canhao_pickup()
@@ -168,6 +174,7 @@ class Fase:
         for entidade in list(self._entidades):
             entidade.atualizar(dt, self)
         self._entidades = [e for e in self._entidades if e.ativo]
+        self._respawn_canhao_pickup(dt)
 
     def desenhar(self, tela: pygame.Surface) -> None:
         tela.blit(self._fundo, (0, 0))
@@ -176,5 +183,42 @@ class Fase:
 
     def _criar_canhao_pickup(self) -> None:
         coluna, linha = COLUNAS//2, LINHAS//2
+        x, y = self.posicao_na_celula(coluna, linha, CanhaoPickup.TAMANHO, CanhaoPickup.TAMANHO)
+        self.adicionar_entidade(CanhaoPickup(x, y))
+
+    def _canhao_em_jogo(self) -> bool:
+        """True se o canhão está no chão (pickup) ou na mão de algum combatente."""
+        for entidade in self._entidades:
+            if (isinstance(entidade, CanhaoPickup) and entidade.ativo) or (
+                isinstance(entidade, Combatente)
+                and entidade.ativo and isinstance(entidade.arma, ArmaCanhao)):
+                return True
+        return False
+
+    def _celulas_livres(self) -> list[tuple[int, int]]:
+        """Células onde dá para colocar o canhão: caminho, sem bloco e sem bomba."""
+        bloqueadas = self.celulas_bloqueadas()
+        livres: list[tuple[int, int]] = []
+        for linha in range(LINHAS):
+            for coluna in range(COLUNAS):
+                if Colisor.eh_caminho(coluna, linha) and not (coluna, linha) in bloqueadas:
+                    livres.append((coluna, linha))
+        return livres
+
+    def _respawn_canhao_pickup(self, dt: float) -> None:
+        """Cria um novo CanhaoPickup numa célula livre aleatória, se ninguém tiver ele"""
+        if self._canhao_em_jogo():
+            self._tempo_respawn_canhao = self.TEMPO_RESPAWN_CANHAO
+            return
+        # TODO 13b: o canhão saiu de jogo -> conte o tempo:
+        #   - diminua self._tempo_respawn_canhao em dt
+        #   - se ainda for maior que 0 -> return (ainda não é hora)
+        if self._tempo_respawn_canhao > 0:
+            self._tempo_respawn_canhao -= dt
+            return
+        livres = self._celulas_livres()
+        if not livres:
+            return
+        coluna, linha = random.choice(livres)
         x, y = self.posicao_na_celula(coluna, linha, CanhaoPickup.TAMANHO, CanhaoPickup.TAMANHO)
         self.adicionar_entidade(CanhaoPickup(x, y))
