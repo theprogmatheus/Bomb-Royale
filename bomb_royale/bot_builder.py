@@ -48,7 +48,7 @@ class BotBuilder(InimigoBot):
         return coluna + self._direcao_x, linha + self._direcao_y
 
     def _pode_construir_em(self, fase: Fase, coluna: int, linha: int) -> bool:
-        if (coluna, linha) in fase.celulas_bloqueadas() or Colisor.eh_parede(coluna, linha):
+        if (coluna, linha) in fase.celulas_bloqueadas() or fase.mapa.eh_parede(coluna, linha):
             return False
         if fase.obter_entidades(coluna, linha):
             return False
