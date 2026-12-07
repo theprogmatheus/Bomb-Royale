@@ -28,7 +28,6 @@ class CanhaoPickup(Entidade):
                 break
 
     def _coletar(self, combatente: Combatente) -> None:
-        print("Coletado por", combatente.nome)
         combatente.arma = ArmaCanhao()
         self.desativar()
 

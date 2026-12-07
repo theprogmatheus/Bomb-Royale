@@ -66,13 +66,13 @@
 - **Arquivos EXISTENTES:** após o merge do Gustavo, adiciona 2 linhas em `fabrica_inimigos.py` (`"smoker"` e `"angel"`) e adiciona spawn de `CanhaoPickup` na `Fase`.
 - **Requisitos de POO cobertos:** Herança (completa as 5 especializações da proposta), Troca dinâmica de composição (`ArmaBomba` ↔ `ArmaCanhao`), Entidade coletável polimórfica.
 - **Checklist Etapa 3 (até 26/11):**
-  - [ ] Criar `BotSmoker(InimigoBot)` usando `SPRITE_BOT_SMOKER` (estrutura inicial + cooldown de 60s).
-  - [ ] Criar `BotAngel(InimigoBot)` usando `SPRITE_BOT_ANGEL` (estrutura inicial + lógica condicional: vida extra quando >2 vivos, boost no 1x1).
-  - [ ] Criar `ArmaCanhao(Arma)` herdando de `Arma`, com munição `1` e temporizador de descarte de **70 segundos**.
-  - [ ] Criar `CanhaoPickup(Entidade)` coletável na arena (desenha item no mapa e detecta coleta usando `Colisor.verificar`).
+  - [OK] Criar `BotSmoker(InimigoBot)` usando `SPRITE_BOT_SMOKER` (estrutura inicial + cooldown de 60s).
+  - [OK] Criar `BotAngel(InimigoBot)` usando `SPRITE_BOT_ANGEL` (estrutura inicial + lógica condicional: vida extra quando >2 vivos, boost no 1x1).
+  - [OK] Criar `ArmaCanhao(Arma)` herdando de `Arma`, com munição `1` e temporizador de descarte de **70 segundos**.
+  - [OK] Criar `CanhaoPickup(Entidade)` coletável na arena (desenha item no mapa e detecta coleta usando `Colisor.verificar`).
 - **Checklist Mostra Final (até 02/12):**
-  - [ ] Disparo linear instantâneo da `ArmaCanhao` (percorre linha reta até o primeiro obstáculo, detonando bombas, destruindo blocos e eliminando combatentes).
-  - [ ] Respawn automático do `CanhaoPickup` em célula livre aleatória após o disparo ou após o timeout de 70s.
-  - [ ] Habilidade real do `BotSmoker` (entidade de cortina de fumaça que oculta bombas/jogadores por alguns segundos) e `BotAngel` (1 vida extra ou boost de velocidade de 5s no 1x1).
+  - [OK] Disparo linear instantâneo da `ArmaCanhao` (percorre linha reta até o primeiro obstáculo, detonando bombas, destruindo blocos e eliminando combatentes).
+  - [OK] Respawn automático do `CanhaoPickup` em célula livre aleatória após o disparo ou após o timeout de 70s.
+  - [OK] Habilidade real do `BotSmoker` (entidade de cortina de fumaça que oculta bombas/jogadores por alguns segundos) e `BotAngel` (1 vida extra ou boost de velocidade de 5s no 1x1).
 
 ---

@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import ClassVar, TYPE_CHECKING
 
 from .configuracoes import SPRITE_BOT_SMOKER
+from .fumaca import Fumaca
 from .inimigo_bot import InimigoBot
 
 if TYPE_CHECKING:
@@ -27,7 +28,8 @@ class BotSmoker(InimigoBot):
     def usar_habilidade(self, fase: Fase) -> None:
         if not self.habilidade_pronta:
             return
-        print("Usou a habilidade de fumaça")
+        coluna, linha = self.celula
+        fase.adicionar_entidade(Fumaca(coluna, linha))
         self._tempo_recarga_habilidade = self.COOLDOWN_HABILIDADE
 
     def atualizar(self, dt: float, fase: Fase) -> None:

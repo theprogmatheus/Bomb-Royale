@@ -3,9 +3,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from .arma import Arma
+from .bloco import Bloco
+from .bomba import Bomba
+from .colisor import Colisor
+from .combatente import Combatente
+from .rastro_canhao import RastroCanhao
 
 if TYPE_CHECKING:
-    from .combatente import Combatente
     from .fase import Fase
 
 
@@ -35,4 +39,41 @@ class ArmaCanhao(Arma):
             return
         self.municao -= 1
         self._tempo_recarga = self.cooldown
-        print("Disparou Canhão")
+        dx, dy = combatente.direcao_olhando
+        coluna, linha = combatente.celula
+        celulas_atingidas: list[tuple[int, int]] = []
+        while True:
+            coluna += dx
+            linha += dy
+            if Colisor.eh_parede(coluna, linha):
+                break
+            celulas_atingidas.append((coluna, linha))
+            if self._atingir_celula(coluna, linha, combatente, fase):
+                break
+        if celulas_atingidas:
+            fase.adicionar_entidade(RastroCanhao(celulas_atingidas, (dx, dy)))
+
+    def _atingir_celula(
+        self, coluna: int, linha: int, atirador: Combatente, fase: Fase
+    ) -> bool:
+        """Aplica o tiro em tudo que está na célula.
+
+        Retorna True se o tiro deve parar nesta célula.
+        """
+        parar = False
+        for entidade in fase.obter_entidades(coluna, linha):
+            if not entidade.ativo or entidade is atirador:
+                continue
+
+            if isinstance(entidade, Bloco) and entidade.destrutivel:
+                entidade.receber_dano(1)
+                atirador.pontuacao += 10
+                parar = True
+
+            elif isinstance(entidade, Bomba):
+                entidade.receber_dano(1)
+
+            elif isinstance(entidade, Combatente):
+                entidade.receber_dano(entidade.vida)
+                atirador.pontuacao += 150
+        return parar
