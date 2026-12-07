@@ -33,6 +33,7 @@ class InimigoBot(Combatente):
         self._tempo_desde_decisao = 0.0
 
     def atualizar(self, dt: float, fase: Fase) -> None:
+        self._atualizar_arma(dt)
         self._tempo_desde_decisao += dt
         if self._tempo_desde_decisao >= self.INTERVALO_DECISAO:
             self.tomar_decisao(fase)
