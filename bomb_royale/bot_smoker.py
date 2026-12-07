@@ -14,7 +14,7 @@ class BotSmoker(InimigoBot):
     COOLDOWN_HABILIDADE: ClassVar[float] = 60.0
 
     def __init__(self, x: float, y: float) -> None:
-        super().__init__("BotSmoker", x, y, SPRITE_BOT_SMOKER)
+        super().__init__("Lucas", x, y, SPRITE_BOT_SMOKER)
         self._tempo_recarga_habilidade: float = 0.0
 
     @property

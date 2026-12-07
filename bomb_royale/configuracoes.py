@@ -42,6 +42,7 @@ COOLDOWN_HABILIDADE_JUMPER = 15
 PASTA_ASSETS = Path(__file__).resolve().parent.parent / "assets"
 PASTA_MAPAS = PASTA_ASSETS / "maps"
 IMAGEM_FUNDO = PASTA_ASSETS / "background_grass.jpeg"
+IMAGEM_MENU = PASTA_ASSETS / "menu_background.png"
 SPRITE_JOGADOR = PASTA_ASSETS / "player_blue.jpeg"
 SPRITE_BOT_BUILDER = PASTA_ASSETS / "player_red.jpeg"
 SPRITE_BOT_KICKER = PASTA_ASSETS / "player_yellow.jpeg"

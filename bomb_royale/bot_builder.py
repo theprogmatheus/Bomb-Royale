@@ -25,7 +25,7 @@ class BotBuilder(InimigoBot):
     CHANCE_USAR_HABILIDADE = 0.5
 
     def __init__(self, x: float, y: float) -> None:
-        super().__init__("BotBuilder", x, y, SPRITE_BOT_BUILDER)
+        super().__init__("Matheus", x, y, SPRITE_BOT_BUILDER)
         self._tempo_recarga_habilidade: float = 0.0
         self._blocos_criados: list[Bloco] = []
 

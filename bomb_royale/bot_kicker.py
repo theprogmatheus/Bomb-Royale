@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
 class BotKicker(InimigoBot):
     def __init__(self, x: float, y: float) -> None:
-        super().__init__("BotKicker", x, y, SPRITE_BOT_KICKER)
+        super().__init__("Gabriel", x, y, SPRITE_BOT_KICKER)
         self._tempo_recarga_habilidade: float = 0.0
 
     @property

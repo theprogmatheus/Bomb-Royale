@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 class BotJumper(InimigoBot):
     def __init__(self, x: float, y: float) -> None:
-        super().__init__("BotJumper", x, y, SPRITE_BOT_JUMPER)
+        super().__init__("Gustavo", x, y, SPRITE_BOT_JUMPER)
         self._tempo_recarga_habilidade: float = 0.0
 
     @property

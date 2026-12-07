@@ -16,7 +16,7 @@ class BotAngel(InimigoBot):
     MULTIPLICADOR_BOOST: ClassVar[float] = 1.5
 
     def __init__(self, x: float, y: float) -> None:
-        super().__init__("BotAngel", x, y, SPRITE_BOT_ANGEL)
+        super().__init__("Antônio", x, y, SPRITE_BOT_ANGEL)
         # O tempo de recarga começa em 15, e não em 0 como o normal,
         # para que ele não se cure logo que a partida começa,
         # e não usa a mesma constante de cooldown para que seja um

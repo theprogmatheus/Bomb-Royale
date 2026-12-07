@@ -2,7 +2,7 @@ from bomb_royale.jogo import Jogo
 
 
 def main() -> None:
-    jogo = Jogo()
+    jogo = Jogo(iniciar_no_menu=True)
     jogo.loop_principal()
 
 

@@ -5,7 +5,9 @@ from typing import TYPE_CHECKING
 
 import pygame
 
-from .configuracoes import ALTURA_TELA, LARGURA_TELA
+from .configuracoes import ALTURA_TELA, IMAGEM_MENU, LARGURA_TELA
+from .jogador import Jogador
+from .spritesheet import SpriteSheet
 
 if TYPE_CHECKING:
     from .combatente import Combatente
@@ -151,6 +153,30 @@ class HUD:
         self._fonte_titulo: pygame.font.Font = pygame.font.SysFont("consolas", 36, bold=True)
         self._fonte_ranking: pygame.font.Font = pygame.font.SysFont("consolas", 19, bold=True)
         self._barra_base: pygame.Surface = self._criar_barra_rustica()
+        self._fundo_menu: pygame.Surface | None = self._carregar_fundo_menu()
+        self._previews_classes: dict[str, pygame.Surface] = self._carregar_previews_classes()
+
+    def _carregar_fundo_menu(self) -> pygame.Surface | None:
+        if not IMAGEM_MENU.exists():
+            return None
+        imagem = pygame.image.load(IMAGEM_MENU).convert()
+        if imagem.get_size() != (LARGURA_TELA, ALTURA_TELA):
+            escala = max(LARGURA_TELA / imagem.get_width(), ALTURA_TELA / imagem.get_height())
+            novo = (int(imagem.get_width() * escala) + 1, int(imagem.get_height() * escala) + 1)
+            imagem = pygame.transform.smoothscale(imagem, novo)
+            recorte = pygame.Rect(0, 0, LARGURA_TELA, ALTURA_TELA)
+            recorte.center = imagem.get_rect().center
+            return imagem.subsurface(recorte).copy()
+        return imagem
+
+    def _carregar_previews_classes(self) -> dict[str, pygame.Surface]:
+        previews: dict[str, pygame.Surface] = {}
+        for chave, (_, caminho_sprite, _) in Jogador.CLASSES.items():
+            quadro = SpriteSheet(caminho_sprite).obter_linha(0)[0]
+            escala = 76 / max(1, quadro.get_height())
+            largura = max(1, int(quadro.get_width() * escala))
+            previews[chave] = pygame.transform.scale(quadro, (largura, 76))
+        return previews
 
     def _desenhar_pixel_art(
         self, tela: pygame.Surface, matriz: list[str], x: int, y: int, escala: int = 2
@@ -357,20 +383,9 @@ class HUD:
                 tela, self._fonte_valor, f"x{vivos}", self.COR_CREME, x_vivos + 40, centro_y + 1, alinhar_centro_y=True
             )
 
-    def desenhar_fim_de_jogo(self, tela: pygame.Surface, titulo: str, placar: Placar) -> None:
-        overlay = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
-        overlay.fill(self.COR_OVERLAY)
-        tela.blit(overlay, (0, 0))
-
-        eh_vitoria = "VITÓRIA" in titulo.upper()
-        cor_titulo = self.COR_AMARELO if eh_vitoria else self.COR_VERMELHO
-
-        ranking = placar.obter_ranking()
-        w_card = 490
-        h_card = max(310, 225 + len(ranking) * 42)
-        card_x = (LARGURA_TELA - w_card) // 2
-        card_y = (ALTURA_TELA - h_card) // 2
-
+    def _desenhar_moldura_card(
+        self, tela: pygame.Surface, card_x: int, card_y: int, w_card: int, h_card: int
+    ) -> None:
         # Sombra pixelada do card
         pygame.draw.rect(tela, (0, 0, 0), (card_x + 6, card_y + 6, w_card, h_card))
 
@@ -406,6 +421,252 @@ class HUD:
         ]:
             pygame.draw.rect(tela, self.COR_PRETO, (rx, ry, 6, 6))
             pygame.draw.rect(tela, self.COR_REBITE, (rx, ry, 3, 3))
+
+    def _desenhar_painel_translucido(
+        self, tela: pygame.Surface, x: int, y: int, w: int, h: int, alpha: int = 205
+    ) -> None:
+        surf = pygame.Surface((w, h), pygame.SRCALPHA)
+        surf.fill((22, 17, 15, alpha))
+        tela.blit(surf, (x, y))
+        pygame.draw.rect(tela, self.COR_PRETO, (x, y, w, h), 3)
+        pygame.draw.line(tela, self.COR_BEVEL_TOPO, (x + 2, y + 2), (x + w - 3, y + 2), 2)
+        pygame.draw.line(tela, self.COR_BEVEL_TOPO, (x + 2, y + 2), (x + 2, y + h - 3), 2)
+        pygame.draw.line(tela, self.COR_MADEIRA_ESCURA, (x + 2, y + h - 3), (x + w - 3, y + h - 3), 2)
+        pygame.draw.line(tela, self.COR_MADEIRA_ESCURA, (x + w - 3, y + 2), (x + w - 3, y + h - 3), 2)
+
+    def obter_setas_classe(self) -> tuple[pygame.Rect, pygame.Rect]:
+        painel_w = 452
+        painel_x = (LARGURA_TELA - painel_w) // 2
+        return (
+            pygame.Rect(painel_x + 20, 212, 44, 62),
+            pygame.Rect(painel_x + painel_w - 64, 212, 44, 62),
+        )
+
+    def obter_botoes_menu(self) -> list[pygame.Rect]:
+        painel_w = 452
+        painel_x = (LARGURA_TELA - painel_w) // 2
+        return [
+            pygame.Rect(painel_x + 40, 384, 372, 52),
+            pygame.Rect(painel_x + 40, 448, 372, 46),
+        ]
+
+    def desenhar_menu_inicial(
+        self,
+        tela: pygame.Surface,
+        opcao_selecionada: int = 0,
+        classe_selecionada: str = "kicker",
+    ) -> None:
+        if self._fundo_menu is not None:
+            tela.blit(self._fundo_menu, (0, 0))
+        else:
+            overlay = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
+            overlay.fill(self.COR_OVERLAY)
+            tela.blit(overlay, (0, 0))
+
+        # Coluna do menu centralizada sobre a arte de fundo
+        painel_w = 452
+        painel_x = (LARGURA_TELA - painel_w) // 2
+        centro_x = painel_x + painel_w // 2
+
+        # Título arcade flutuando sobre o céu da explosão
+        self._desenhar_pixel_art(tela, self.SPRITE_BOMBA, painel_x + 22, 48, escala=3)
+        self._desenhar_pixel_art(tela, self.SPRITE_BOMBA, painel_x + painel_w - 58, 48, escala=3)
+        self._desenhar_texto_retro(
+            tela, self._fonte_titulo, "BOMB ROYALE", self.COR_AMARELO, centro_x, 68, centralizado=True
+        )
+        self._desenhar_texto_retro(
+            tela,
+            self._fonte_rotulo,
+            "=== BATTLE ARENA 2D ===",
+            self.COR_BEVEL_TOPO,
+            centro_x,
+            108,
+            centralizado=True,
+        )
+
+        # Painel de seleção de personagem
+        self._desenhar_painel_translucido(tela, painel_x, 146, painel_w, 214, alpha=210)
+        self._desenhar_texto_retro(
+            tela,
+            self._fonte_rotulo,
+            "ESCOLHA SEU PERSONAGEM  [A/D ou SETAS]",
+            self.COR_BEVEL_TOPO,
+            centro_x,
+            170,
+            centralizado=True,
+        )
+
+        chaves_classes = list(Jogador.CLASSES)
+        indice_classe = chaves_classes.index(classe_selecionada) if classe_selecionada in chaves_classes else 0
+        nome_classe, _, desc_habilidade = Jogador.CLASSES[chaves_classes[indice_classe]]
+
+        seta_esq, seta_dir = self.obter_setas_classe()
+        for rect_seta, simbolo in ((seta_esq, "<"), (seta_dir, ">")):
+            self._desenhar_caixa_retro(
+                tela, rect_seta.x, rect_seta.y, rect_seta.width, rect_seta.height,
+                fundo=self.COR_MADEIRA_MEDIA, bevel=False,
+            )
+            pygame.draw.rect(tela, self.COR_BEVEL_TOPO, rect_seta, 2)
+            self._desenhar_texto_retro(
+                tela, self._fonte_titulo, simbolo, self.COR_AMARELO, rect_seta.centerx, rect_seta.centery, centralizado=True
+            )
+
+        # Preview do sprite + nome da classe
+        preview = self._previews_classes.get(chaves_classes[indice_classe])
+        if preview is not None:
+            rect_preview = preview.get_rect(center=(centro_x - 86, 244))
+            tela.blit(preview, rect_preview)
+        self._desenhar_texto_retro(
+            tela,
+            self._fonte_ranking,
+            nome_classe.upper(),
+            self.COR_AMARELO,
+            centro_x + 36,
+            232,
+            centralizado=True,
+        )
+        self._desenhar_texto_retro(
+            tela,
+            self._fonte_rotulo,
+            f"PERSONAGEM {indice_classe + 1}/{len(chaves_classes)}",
+            self.COR_PRATA,
+            centro_x + 36,
+            258,
+            centralizado=True,
+        )
+
+        # Descrição da habilidade da classe
+        self._desenhar_caixa_retro(
+            tela, painel_x + 20, 296, painel_w - 40, 44, fundo=self.COR_MADEIRA_ESCURA, bevel=False
+        )
+        self._desenhar_texto_retro(
+            tela,
+            self._fonte_rotulo,
+            f"HABILIDADE [E]: {desc_habilidade}",
+            self.COR_CIANO,
+            centro_x,
+            318,
+            centralizado=True,
+        )
+
+        # Botões interativos (JOGAR / SAIR)
+        opcoes = ["JOGAR", "SAIR"]
+        for indice, (rect, rotulo) in enumerate(zip(self.obter_botoes_menu(), opcoes)):
+            selecionado = indice == opcao_selecionada
+            fundo = self.COR_MADEIRA_CLARA if selecionado else self.COR_MADEIRA_ESCURA
+            self._desenhar_caixa_retro(tela, rect.x, rect.y, rect.width, rect.height, fundo=fundo, bevel=False)
+            if selecionado:
+                pygame.draw.rect(tela, self.COR_AMARELO, rect, 2)
+                cor_texto = self.COR_AMARELO if indice == 0 else self.COR_VERMELHO
+                texto = f"> {rotulo} <"
+            else:
+                cor_texto = self.COR_CREME
+                texto = rotulo
+            self._desenhar_texto_retro(
+                tela, self._fonte_ranking, texto, cor_texto, rect.centerx, rect.centery + 1, centralizado=True
+            )
+
+        # Painel compacto de controles
+        self._desenhar_painel_translucido(tela, painel_x, 518, painel_w, 128, alpha=195)
+        self._desenhar_texto_retro(
+            tela, self._fonte_rotulo, "CONTROLES", self.COR_BEVEL_TOPO, centro_x, 538, centralizado=True
+        )
+        self._desenhar_texto_retro(
+            tela,
+            self._fonte_rotulo,
+            "[WASD / SETAS] MOVER  |  [ESPAÇO] BOMBA / CANHÃO",
+            self.COR_CREME,
+            centro_x,
+            564,
+            centralizado=True,
+        )
+        self._desenhar_texto_retro(
+            tela,
+            self._fonte_rotulo,
+            "[E] HABILIDADE  |  [R] REINICIAR  |  [ESC] PAUSAR",
+            self.COR_CREME,
+            centro_x,
+            588,
+            centralizado=True,
+        )
+        self._desenhar_texto_retro(
+            tela,
+            self._fonte_rotulo,
+            "[W/S] OPÇÃO | [A/D] PERSONAGEM | [ENTER/CLIQUE] OK",
+            self.COR_AMARELO,
+            centro_x,
+            618,
+            centralizado=True,
+        )
+
+    def obter_botoes_pausa(self) -> list[pygame.Rect]:
+        w_card = 420
+        h_card = 320
+        card_y = (ALTURA_TELA - h_card) // 2
+        w_btn = 300
+        h_btn = 46
+        btn_x = (LARGURA_TELA - w_btn) // 2
+        return [
+            pygame.Rect(btn_x, card_y + 114, w_btn, h_btn),
+            pygame.Rect(btn_x, card_y + 172, w_btn, h_btn),
+            pygame.Rect(btn_x, card_y + 230, w_btn, h_btn),
+        ]
+
+    def desenhar_pausa(self, tela: pygame.Surface, opcao_selecionada: int = 0) -> None:
+        overlay = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
+        overlay.fill(self.COR_OVERLAY)
+        tela.blit(overlay, (0, 0))
+
+        w_card = 420
+        h_card = 320
+        card_x = (LARGURA_TELA - w_card) // 2
+        card_y = (ALTURA_TELA - h_card) // 2
+        self._desenhar_moldura_card(tela, card_x, card_y, w_card, h_card)
+
+        centro_x = LARGURA_TELA // 2
+        self._desenhar_texto_retro(
+            tela, self._fonte_titulo, "PAUSADO", self.COR_AMARELO, centro_x, card_y + 58, centralizado=True
+        )
+        self._desenhar_texto_retro(
+            tela,
+            self._fonte_rotulo,
+            "[ESC] VOLTAR AO JOGO",
+            self.COR_BEVEL_TOPO,
+            centro_x,
+            card_y + 92,
+            centralizado=True,
+        )
+
+        opcoes = ["CONTINUAR", "MENU INICIAL", "SAIR DO JOGO"]
+        for indice, (rect, rotulo) in enumerate(zip(self.obter_botoes_pausa(), opcoes)):
+            selecionado = indice == opcao_selecionada
+            fundo = self.COR_MADEIRA_CLARA if selecionado else self.COR_MADEIRA_ESCURA
+            self._desenhar_caixa_retro(tela, rect.x, rect.y, rect.width, rect.height, fundo=fundo, bevel=False)
+            if selecionado:
+                pygame.draw.rect(tela, self.COR_AMARELO, rect, 2)
+                cor_texto = self.COR_VERMELHO if indice == 2 else self.COR_AMARELO
+                texto = f"> {rotulo} <"
+            else:
+                cor_texto = self.COR_CREME
+                texto = rotulo
+            self._desenhar_texto_retro(
+                tela, self._fonte_ranking, texto, cor_texto, rect.centerx, rect.centery + 1, centralizado=True
+            )
+
+    def desenhar_fim_de_jogo(self, tela: pygame.Surface, titulo: str, placar: Placar) -> None:
+        overlay = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
+        overlay.fill(self.COR_OVERLAY)
+        tela.blit(overlay, (0, 0))
+
+        eh_vitoria = "VITÓRIA" in titulo.upper()
+        cor_titulo = self.COR_AMARELO if eh_vitoria else self.COR_VERMELHO
+
+        ranking = placar.obter_ranking()
+        w_card = 490
+        h_card = max(310, 225 + len(ranking) * 42)
+        card_x = (LARGURA_TELA - w_card) // 2
+        card_y = (ALTURA_TELA - h_card) // 2
+        self._desenhar_moldura_card(tela, card_x, card_y, w_card, h_card)
 
         # Título arcade
         self._desenhar_texto_retro(
@@ -444,7 +705,7 @@ class HUD:
         self._desenhar_texto_retro(
             tela,
             self._fonte_rotulo,
-            "[R] JOGAR DE NOVO    |    [ESC] SAIR",
+            "[R] JOGAR DE NOVO   |   [M] MENU   |   [ESC] SAIR",
             self.COR_CREME,
             LARGURA_TELA // 2,
             card_y + h_card - 36,
