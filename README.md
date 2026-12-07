@@ -27,7 +27,7 @@ O ponto de entrada do jogo é o arquivo `main.py`.
 |---|---|
 | `W` / `A` / `S` / `D` ou setas | Mover o jogador |
 | `Espaço` | Soltar bomba / disparar arma equipada |
-| `E` | Usar habilidade especial |
+| `E` | Habilidade especial: chuta a bomba da célula à frente (cooldown de 60s) |
 | `R` | Reiniciar partida na tela de fim de jogo |
 | `ESC` | Sair do jogo |
 
@@ -40,7 +40,7 @@ O ponto de entrada do jogo é o arquivo `main.py`.
 | `assets/` | Imagens e sprite sheets |
 | `assets/maps/` | Mapas da arena (um `.png` por mapa, veja abaixo) |
 | `tests/` | Testes automatizados dos mapas e da partida |
-| `docs/` | Proposta do jogo, diagrama de classes, tarefas e registro de uso de IA |
+| `docs/` | Proposta do jogo, diagrama de classes, PDFs de entrega, tarefas e registro de uso de IA |
 
 ## Mapas
 
