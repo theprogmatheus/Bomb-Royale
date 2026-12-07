@@ -56,6 +56,10 @@ class Bomba(Entidade):
         return self.__combatente
 
     @property
+    def raio(self) -> int:
+        return self.__arma.raio
+
+    @property
     def celula(self) -> tuple[int, int]:
         return Colisor.obter_celula_grid(*self.retangulo.center)
 

@@ -68,6 +68,11 @@ class Combatente(Entidade):
         self._arma = nova_arma
 
     @property
+    def celula(self) -> tuple[int, int]:
+        """Célula (coluna, linha) que contém o centro do combatente."""
+        return Colisor.obter_celula_grid(self.x, self.y)
+
+    @property
     def pontuacao(self) -> int:
         return self._pontuacao
 

@@ -14,8 +14,8 @@
   - [ ] Gerar blocos destrutíveis (`Bloco(x, y, destrutivel=True)`) aleatoriamente na `Fase` (mantendo cantos de spawn livres).
 - **Checklist Mostra Final (até 02/12):**
   - [ ] Explosão destrói blocos destrutíveis, aplica dano em combatentes e soma pontos para o autor da bomba.
-  - [ ] Implementar habilidade do `BotBuilder` (posicionar até 5 blocos destrutíveis com delay de 3s).
-  - [ ] IA básica em `InimigoBot` para soltar bombas e tentar desviar da zona de explosão.
+  - [OK] Implementar habilidade do `BotBuilder` (posicionar até 5 blocos destrutíveis com delay de 3s).
+  - [OK] IA básica em `InimigoBot` para soltar bombas e tentar desviar da zona de explosão.
 
 ---
 
