@@ -47,10 +47,6 @@ class Bomba(Entidade):
     def receber_dano(self, quantidade: int) -> None:
         self._explodir()
 
-    def chutar(self, direcao_x: int, direcao_y: int) -> None:
-        self.__direcao_x = direcao_x
-        self.__direcao_y = direcao_y
-
     @classmethod
     def carregar_quadros(cls) -> list[pygame.Surface]:
         if (cls.QUADROS is None):
