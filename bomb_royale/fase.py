@@ -198,10 +198,15 @@ class Fase:
     def _celulas_livres(self) -> list[tuple[int, int]]:
         """Células onde dá para colocar o canhão: caminho, sem bloco e sem bomba."""
         bloqueadas = self.celulas_bloqueadas()
+        ocupadas = set()
+        for e in self._entidades:
+            if isinstance(e, Combatente) and e.ativo:
+                ocupadas.add(e.celula)
         livres: list[tuple[int, int]] = []
         for linha in range(LINHAS):
             for coluna in range(COLUNAS):
-                if Colisor.eh_caminho(coluna, linha) and not (coluna, linha) in bloqueadas:
+                if Colisor.eh_caminho(coluna, linha) and (not (coluna, linha) in bloqueadas
+                    and (coluna, linha) not in ocupadas):
                     livres.append((coluna, linha))
         return livres
 
@@ -210,9 +215,6 @@ class Fase:
         if self._canhao_em_jogo():
             self._tempo_respawn_canhao = self.TEMPO_RESPAWN_CANHAO
             return
-        # TODO 13b: o canhão saiu de jogo -> conte o tempo:
-        #   - diminua self._tempo_respawn_canhao em dt
-        #   - se ainda for maior que 0 -> return (ainda não é hora)
         if self._tempo_respawn_canhao > 0:
             self._tempo_respawn_canhao -= dt
             return
