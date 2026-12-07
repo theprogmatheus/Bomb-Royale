@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from abc import abstractmethod
-from typing import TYPE_CHECKING
+from typing import ClassVar, TYPE_CHECKING
 
 import pygame
 
@@ -39,6 +39,10 @@ class Combatente(Entidade):
         self._direcao_visual: str = "baixo"
         self._movendo: bool = False
         self._arma: Arma = ArmaBomba(2)
+        # Arma padrão: volta a ser a equipada quando uma arma temporária
+        # (ex.: ArmaCanhao) expira. Mantém a mesma instância para não perder
+        # a contagem de munição das bombas que ainda estão no ar.
+        self._arma_base: Arma = self._arma
         self._pontuacao: int = 0
 
     @property
@@ -66,6 +70,23 @@ class Combatente(Entidade):
     @arma.setter
     def arma(self, nova_arma: Arma) -> None:
         self._arma = nova_arma
+
+    DIRECOES_VISUAIS: ClassVar[dict[str, tuple[int, int]]] = {
+        "esquerda": (-1, 0),
+        "direita": (1, 0),
+        "cima": (0, -1),
+        "baixo": (0, 1),
+    }
+
+    @property
+    def direcao_olhando(self) -> tuple[int, int]:
+        """Direção para a qual o combatente está virado, como (dx, dy)."""
+        return self.DIRECOES_VISUAIS[self._direcao_visual]
+
+    def _atualizar_arma(self, dt: float) -> None:
+        self._arma.atualizar(dt)
+        if self._arma.expirada:
+            self._arma = self._arma_base
 
     @property
     def pontuacao(self) -> int:
