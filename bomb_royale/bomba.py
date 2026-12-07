@@ -37,6 +37,8 @@ class Bomba(Entidade):
         self.__combatente: Combatente = combatente
         self.__fase: Fase = fase
         self.__delay: float = delay
+        self.__direcao_x: int = 0
+        self.__direcao_y: int = 0
         self.__animacoes: dict[str, Animacao] = {
             "normal": Animacao(self.carregar_quadros()[:3], 0.15),
             "boom": Animacao(self.carregar_quadros()[3:], 0.15)
@@ -44,6 +46,10 @@ class Bomba(Entidade):
 
     def receber_dano(self, quantidade: int) -> None:
         self._explodir()
+
+    def chutar(self, direcao_x: int, direcao_y: int) -> None:
+        self.__direcao_x = direcao_x
+        self.__direcao_y = direcao_y
 
     @classmethod
     def carregar_quadros(cls) -> list[pygame.Surface]:
