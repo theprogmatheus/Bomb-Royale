@@ -8,6 +8,7 @@ from .spritesheet import SpriteSheet
 from .animacao import Animacao
 from .configuracoes import SPRITE_ENTITY_BOMB, VELOCIDADE_BOMBA_CHUTADA
 from .explosao import Explosao
+from .som import GerenciadorSom
 
 if TYPE_CHECKING:
     import pygame
@@ -114,6 +115,8 @@ class Bomba(Entidade):
         self.desativar()
         self.__fase.remover_entidade(self)
         self.__fase.adicionar_entidade(Explosao(self, self.x, self.y, self.__arma.raio))
+        self.__fase.tremer(3.5, 0.14)
+        GerenciadorSom.instancia().tocar("explosao")
         if self.__arma.municao is not None:
             self.__arma.municao += 1
 

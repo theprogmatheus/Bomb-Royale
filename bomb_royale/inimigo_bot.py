@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import math
 import random
 from abc import abstractmethod
 from typing import ClassVar, TYPE_CHECKING
 
 from .arma_bomba import ArmaBomba
+from .arma_canhao import ArmaCanhao
+from .bloco import Bloco
 from .colisor import Colisor
 from .combatente import Combatente
 from .configuracoes import VELOCIDADE_INIMIGO
@@ -29,9 +32,9 @@ class InimigoBot(Combatente):
     BONUS_RIVAL: ClassVar[int] = 4
 
     def __init__(
-        self, nome: str, x: float, y: float, caminho_sprite: str | Path
+        self, nome: str, x: float, y: float, caminho_sprite: str | Path, pais: str = ""
     ) -> None:
-        super().__init__(nome, x, y, VELOCIDADE_INIMIGO, caminho_sprite)
+        super().__init__(nome, x, y, VELOCIDADE_INIMIGO, caminho_sprite, pais=pais)
         self._direcao_x: int = 0
         self._direcao_y: int = 0
         self._tempo_desde_decisao: float = self.INTERVALO_DECISAO
@@ -86,6 +89,71 @@ class InimigoBot(Combatente):
         self._direcao_x = proxima_coluna - coluna
         self._direcao_y = proxima_linha - linha
 
+    def _tem_rival_perto(self, fase: Fase, distancia_max: float = 6.0) -> bool:
+        col0, lin0 = self.celula
+        for col, lin in self._celulas_dos_rivais(fase):
+            if math.hypot(col - col0, lin - lin0) <= distancia_max:
+                return True
+        return False
+
+    def _direcao_para_rival_em_linha(
+        self, fase: Fase, atravessar_muro_trump: bool = False
+    ) -> tuple[int, int] | None:
+        """Retorna (dx, dy) se houver rival alinhado sem parede/bloco comum bloqueando."""
+        col0, lin0 = self.celula
+        rivais = self._celulas_dos_rivais(fase)
+        if not rivais:
+            return None
+        for dx, dy in self.DIRECOES:
+            c, l = col0, lin0
+            while True:
+                c += dx
+                l += dy
+                if fase.mapa.eh_parede(c, l):
+                    break
+                if (c, l) in rivais:
+                    return (dx, dy)
+                bloqueado = False
+                for e in fase.obter_entidades(c, l):
+                    if not e.ativo:
+                        continue
+                    if isinstance(e, Bloco):
+                        if e.eh_muro_trump and atravessar_muro_trump:
+                            # Permite tentar atirar mesmo com muro do Trump para o counter acontecer na arena!
+                            continue
+                        bloqueado = True
+                        break
+                if bloqueado:
+                    break
+        return None
+
+    def _perseguir_rival_jacare(self, fase: Fase, perigo: set[Celula]) -> bool:
+        """No Modo Jacaré, usa BFS para correr direto atrás do rival mais próximo."""
+        rivais = self._celulas_dos_rivais(fase)
+        if not rivais:
+            return False
+        bloqueadas = fase.celulas_bloqueadas()
+        ordem, anteriores = Navegacao.alcancaveis(self.celula, bloqueadas, perigo, max_passos=16)
+        melhor_celula: Celula | None = None
+        melhor_dist = float("inf")
+        for celula, _ in ordem:
+            if celula in rivais:
+                melhor_celula = celula
+                break
+            d = min(abs(celula[0] - r[0]) + abs(celula[1] - r[1]) for r in rivais)
+            if d < melhor_dist:
+                melhor_dist = d
+                melhor_celula = celula
+        if melhor_celula is None or melhor_celula == self.celula:
+            return False
+        caminho = Navegacao.caminho_ate(melhor_celula, anteriores)
+        if not caminho:
+            return False
+        col, lin = self.celula
+        self._direcao_x = caminho[0][0] - col
+        self._direcao_y = caminho[0][1] - lin
+        return True
+
     # --- ataque ----------------------------------------------------------
 
     def _celulas_dos_rivais(self, fase: Fase) -> set[Celula]:
@@ -119,10 +187,24 @@ class InimigoBot(Combatente):
         )
         return alvo if rota is not None else None
 
+    def _tentar_disparar_canhao(self, fase: Fase) -> bool:
+        """Se o bot coletou o Canhão Direcional, mira e dispara quando alinhado com um rival."""
+        if not isinstance(self.arma, ArmaCanhao) or not self.arma.pronta:
+            return False
+        direcao = self._direcao_para_rival_em_linha(fase, atravessar_muro_trump=False)
+        if direcao is None:
+            return False
+        self._atualizar_direcao_visual(*direcao)
+        self.arma.disparar(self, fase)
+        return True
+
     def _tentar_soltar_bomba(self, fase: Fase, perigo: set[Celula]) -> None:
         if self._tempo_ate_bomba > 0:
             return
         arma = self.arma
+        if isinstance(arma, ArmaCanhao):
+            self._tentar_disparar_canhao(fase)
+            return
         if not isinstance(arma, ArmaBomba) or not arma.pronta:
             return
         alvo = self._avaliar_ponto(
@@ -211,6 +293,7 @@ class InimigoBot(Combatente):
 
     def atualizar(self, dt: float, fase: Fase) -> None:
         self._atualizar_arma(dt)
+        self._atualizar_efeitos_combatente(dt, fase)
         self._tempo_ate_bomba = max(0.0, self._tempo_ate_bomba - dt)
         perigo = fase.zona_de_perigo()
         fugindo = self.celula in perigo
@@ -220,6 +303,8 @@ class InimigoBot(Combatente):
             self._esperando = False
             self._tempo_ate_replanejar = 0.0
             self._fugir(fase, perigo)
+        elif self.em_modo_jacare and self._perseguir_rival_jacare(fase, perigo):
+            self._evitar_perigo(fase, perigo)
         else:
             self._tempo_desde_decisao += dt
             if self._tempo_desde_decisao >= self.INTERVALO_DECISAO:

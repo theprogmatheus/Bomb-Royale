@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from .arma import Arma
 from .bomba import Bomba
 from .colisor import Colisor
+from .som import GerenciadorSom
 
 if TYPE_CHECKING:
     from .combatente import Combatente
@@ -49,3 +50,4 @@ class ArmaBomba(Arma):
 
         x, y = fase.posicao_na_celula(coluna, linha, Bomba.LARGURA, Bomba.ALTURA)
         fase.adicionar_entidade(Bomba(self, combatente, fase, x, y, 3))
+        GerenciadorSom.instancia().tocar("bomba")

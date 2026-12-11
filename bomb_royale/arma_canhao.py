@@ -8,6 +8,7 @@ from .bomba import Bomba
 from .colisor import Colisor
 from .combatente import Combatente
 from .rastro_canhao import RastroCanhao
+from .som import GerenciadorSom
 
 if TYPE_CHECKING:
     from .fase import Fase
@@ -52,6 +53,8 @@ class ArmaCanhao(Arma):
                 break
         if celulas_atingidas:
             fase.adicionar_entidade(RastroCanhao(celulas_atingidas, (dx, dy)))
+            fase.tremer(6.5, 0.24)
+            GerenciadorSom.instancia().tocar("canhao")
 
     def _atingir_celula(
         self, coluna: int, linha: int, atirador: Combatente, fase: Fase

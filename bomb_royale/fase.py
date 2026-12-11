@@ -6,9 +6,12 @@ from typing import ClassVar, TYPE_CHECKING
 
 import pygame
 
+from .arma_canhao import ArmaCanhao
 from .bloco import Bloco
 from .bomba import Bomba
+from .canhao_pickup import CanhaoPickup
 from .colisor import Colisor
+from .combatente import Combatente
 from .configuracoes import (
     ALTURA_TELA,
     COLUNAS,
@@ -17,9 +20,8 @@ from .configuracoes import (
     LINHAS,
     TAMANHO_CELULA,
 )
-from .arma_canhao import ArmaCanhao
-from .canhao_pickup import CanhaoPickup
-from .combatente import Combatente
+from .efeitos import TextoFlutuante
+from .fumaca import Fumaca
 from .mapa import Mapa, TipoCelula
 
 if TYPE_CHECKING:
@@ -29,10 +31,14 @@ if TYPE_CHECKING:
 class Fase:
     # Segundos que o canhão demora para reaparecer depois de sair de jogo.
     TEMPO_RESPAWN_CANHAO: ClassVar[float] = 10.0
+    _FUNDO_CACHE: ClassVar[pygame.Surface | None] = None
 
     def __init__(self, mapa: Mapa) -> None:
         self._mapa: Mapa = mapa
         self._entidades: list[Entidade] = []
+        self._textos_flutuantes: list[TextoFlutuante] = []
+        self._tempo_tremor: float = 0.0
+        self._intensidade_tremor: float = 0.0
         self._tempo_respawn_canhao: float = self.TEMPO_RESPAWN_CANHAO
         self._fundo: pygame.Surface = self._carregar_fundo()
         self._criar_arena()
@@ -54,14 +60,31 @@ class Fase:
     def bombas(self) -> list[Bomba]:
         return [e for e in self._entidades if isinstance(e, Bomba) and e.ativo]
 
+    def adicionar_texto_flutuante(
+        self,
+        texto: str,
+        x: float,
+        y: float,
+        cor: tuple[int, int, int] = (255, 224, 96),
+        duracao: float = 1.05,
+    ) -> None:
+        self._textos_flutuantes.append(TextoFlutuante(texto, x, y, cor, duracao))
+
+    def tremer(self, intensidade: float = 5.0, duracao: float = 0.18) -> None:
+        self._intensidade_tremor = max(self._intensidade_tremor, intensidade)
+        self._tempo_tremor = max(self._tempo_tremor, duracao)
+
     def _carregar_fundo(self) -> pygame.Surface:
+        if Fase._FUNDO_CACHE is not None:
+            return Fase._FUNDO_CACHE
         imagem = pygame.image.load(IMAGEM_FUNDO).convert()
         escala = max(LARGURA_TELA / imagem.get_width(), ALTURA_TELA / imagem.get_height())
         novo_tamanho = (int(imagem.get_width() * escala) + 1, int(imagem.get_height() * escala) + 1)
         imagem = pygame.transform.smoothscale(imagem, novo_tamanho)
         recorte = pygame.Rect(0, 0, LARGURA_TELA, ALTURA_TELA)
         recorte.center = imagem.get_rect().center
-        return imagem.subsurface(recorte).copy()
+        Fase._FUNDO_CACHE = imagem.subsurface(recorte).copy()
+        return Fase._FUNDO_CACHE
 
     def _criar_arena(self) -> None:
         for linha in range(LINHAS):
@@ -87,12 +110,12 @@ class Fase:
         if entidade in self._entidades:
             self._entidades.remove(entidade)
 
-    # Função para obeter as entidades que ocupa a célula
+    # Função para obter as entidades que ocupam a célula
     def obter_entidades(self, coluna: int, linha: int) -> list[Entidade]:
         entidades: list[Entidade] = []
         for entidade in self.entidades:
             coluna_e, linha_e = Colisor.obter_celula_grid(entidade.x, entidade.y)
-            if (coluna_e == coluna and linha_e == linha):
+            if coluna_e == coluna and linha_e == linha:
                 entidades.append(entidade)
         return entidades
 
@@ -180,12 +203,50 @@ class Fase:
         for entidade in list(self._entidades):
             entidade.atualizar(dt, self)
         self._entidades = [e for e in self._entidades if e.ativo]
+
+        for texto in self._textos_flutuantes:
+            texto.atualizar(dt)
+        self._textos_flutuantes = [t for t in self._textos_flutuantes if t.ativo]
+
+        if self._tempo_tremor > 0:
+            self._tempo_tremor = max(0.0, self._tempo_tremor - dt)
+            if self._tempo_tremor == 0:
+                self._intensidade_tremor = 0.0
+
         self._respawn_canhao_pickup(dt)
 
     def desenhar(self, tela: pygame.Surface) -> None:
-        tela.blit(self._fundo, (0, 0))
-        for entidade in sorted(self._entidades, key=lambda e: e.retangulo.bottom):
-            entidade.desenhar(tela)
+        alvo = tela
+        offset_x, offset_y = 0, 0
+        if self._tempo_tremor > 0 and self._intensidade_tremor > 0:
+            alvo = pygame.Surface((LARGURA_TELA, ALTURA_TELA))
+            amp = max(1, int(self._intensidade_tremor))
+            offset_x = random.randint(-amp, amp)
+            offset_y = random.randint(-amp, amp)
+
+        alvo.blit(self._fundo, (0, 0))
+        normais = [e for e in self._entidades if not isinstance(e, Fumaca)]
+        fumacas = [e for e in self._entidades if isinstance(e, Fumaca)]
+
+        for entidade in sorted(normais, key=lambda e: e.retangulo.bottom):
+            entidade.desenhar(alvo)
+
+        # Identificação (nome, bandeirinha, P1/P2 e corações) acima dos bonecos
+        for entidade in normais:
+            if isinstance(entidade, Combatente) and entidade.ativo:
+                entidade.desenhar_identificacao(alvo)
+
+        # Cortina de fumaça sempre por cima dos combatentes e identificações
+        for fumaca in fumacas:
+            fumaca.desenhar(alvo)
+
+        # Popups flutuantes no topo de tudo
+        for texto in self._textos_flutuantes:
+            texto.desenhar(alvo)
+
+        if alvo is not tela:
+            tela.fill((20, 16, 14))
+            tela.blit(alvo, (offset_x, offset_y))
 
     def _criar_canhao_pickup(self) -> None:
         coluna, linha = self._mapa.centro
@@ -197,7 +258,9 @@ class Fase:
         for entidade in self._entidades:
             if (isinstance(entidade, CanhaoPickup) and entidade.ativo) or (
                 isinstance(entidade, Combatente)
-                and entidade.ativo and isinstance(entidade.arma, ArmaCanhao)):
+                and entidade.ativo
+                and isinstance(entidade.arma, ArmaCanhao)
+            ):
                 return True
         return False
 
@@ -211,13 +274,16 @@ class Fase:
         livres: list[tuple[int, int]] = []
         for linha in range(LINHAS):
             for coluna in range(COLUNAS):
-                if not self._mapa.eh_parede(coluna, linha) and (not (coluna, linha) in bloqueadas
-                    and (coluna, linha) not in ocupadas):
+                if (
+                    not self._mapa.eh_parede(coluna, linha)
+                    and (coluna, linha) not in bloqueadas
+                    and (coluna, linha) not in ocupadas
+                ):
                     livres.append((coluna, linha))
         return livres
 
     def _respawn_canhao_pickup(self, dt: float) -> None:
-        """Cria um novo CanhaoPickup numa célula livre aleatória, se ninguém tiver ele"""
+        """Cria um novo CanhaoPickup numa célula livre aleatória, se ninguém tiver ele."""
         if self._canhao_em_jogo():
             self._tempo_respawn_canhao = self.TEMPO_RESPAWN_CANHAO
             return

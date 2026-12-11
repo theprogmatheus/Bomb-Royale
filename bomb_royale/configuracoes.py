@@ -1,6 +1,6 @@
 from pathlib import Path
 
-TITULO = "Bomb Royale"
+TITULO = "Bomb Royale — Cúpula das Bombas"
 FPS = 60
 DEBUG_MODE = False
 
@@ -39,6 +39,18 @@ VELOCIDADE_BOMBA_CHUTADA = 280
 COOLDOWN_HABILIDADE_KICKER = 60
 COOLDOWN_HABILIDADE_JUMPER = 15
 
+# Balanceamento dos 4 Presidentes
+COOLDOWN_HABILIDADE_TRUMP = 8.0
+MAX_MUROS_TRUMP = 5
+COOLDOWN_HABILIDADE_PUTIN = 20.0
+DANO_MISSIL_PUTIN = 2
+COOLDOWN_HABILIDADE_LULA = 12.0
+ALCANCE_ROUBO_LULA = 6.5
+COOLDOWN_HABILIDADE_BOLSONARO = 18.0
+DURACAO_MODO_JACARE = 5.0
+MULTIPLICADOR_VELOCIDADE_JACARE = 1.4
+COOLDOWN_MORDIDA_JACARE = 1.2
+
 PASTA_ASSETS = Path(__file__).resolve().parent.parent / "assets"
 PASTA_MAPAS = PASTA_ASSETS / "maps"
 IMAGEM_FUNDO = PASTA_ASSETS / "background_grass.jpeg"
@@ -51,6 +63,18 @@ SPRITE_BOT_JUMPER = PASTA_ASSETS / "player_white.jpeg"
 SPRITE_BOT_ANGEL = PASTA_ASSETS / "player_white.jpeg"
 SPRITE_ENTITY_BOMB = PASTA_ASSETS / "bomb.jpeg"
 SPRITE_ENTITY_EXPLOSION = PASTA_ASSETS / "explosion.jpeg"
+
+# Sprites e retratos dos Presidentes + Modo Jacaré
+SPRITE_TRUMP = PASTA_ASSETS / "player_trump.jpg"
+SPRITE_PUTIN = PASTA_ASSETS / "player_putin.jpg"
+SPRITE_LULA = PASTA_ASSETS / "player_lula.jpg"
+SPRITE_BOLSONARO = PASTA_ASSETS / "player_bolsonaro.jpg"
+SPRITE_JACARE = PASTA_ASSETS / "player_jacare.jpg"
+
+PORTRAIT_TRUMP = PASTA_ASSETS / "portrait_trump.jpg"
+PORTRAIT_PUTIN = PASTA_ASSETS / "portrait_putin.jpg"
+PORTRAIT_LULA = PASTA_ASSETS / "portrait_lula.jpg"
+PORTRAIT_BOLSONARO = PASTA_ASSETS / "portrait_bolsonaro.jpg"
 
 LINHAS_SPRITE = 3
 COLUNAS_SPRITE = 6
