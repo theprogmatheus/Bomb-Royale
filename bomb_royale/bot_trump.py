@@ -4,7 +4,7 @@ import random
 from typing import TYPE_CHECKING
 
 from .bloco import Bloco
-from .configuracoes import COOLDOWN_HABILIDADE_TRUMP, SPRITE_TRUMP
+from .configuracoes import COOLDOWN_HABILIDADE_TRUMP, MAX_MUROS_TRUMP, SPRITE_TRUMP
 from .inimigo_bot import InimigoBot
 from .poderes import executar_muro_trump
 
@@ -41,7 +41,13 @@ class BotTrump(InimigoBot):
     def usar_habilidade(self, fase: Fase) -> None:
         if not self.habilidade_pronta:
             return
-        if executar_muro_trump(self, fase, self._blocos_criados, checar_auto_prisao=True):
+        if executar_muro_trump(
+            self,
+            fase,
+            self._blocos_criados,
+            checar_auto_prisao=True,
+            max_muros=MAX_MUROS_TRUMP,
+        ):
             self._tempo_recarga_habilidade = COOLDOWN_HABILIDADE_TRUMP
 
     def atualizar(self, dt: float, fase: Fase) -> None:

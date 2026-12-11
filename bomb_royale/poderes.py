@@ -5,12 +5,12 @@ from typing import TYPE_CHECKING
 
 from .bloco import Bloco
 from .bomba import Bomba
+from .canhao_pickup import CanhaoPickup
 from .colisor import Colisor
 from .configuracoes import (
     ALCANCE_ROUBO_LULA,
     DANO_MISSIL_PUTIN,
     DURACAO_MODO_JACARE,
-    MAX_MUROS_TRUMP,
     MIN_CELULAS_LIVRES_BUILDER,
     TAMANHO_CELULA,
 )
@@ -43,12 +43,18 @@ def executar_muro_trump(
     fase: Fase,
     blocos_criados: list[Bloco],
     checar_auto_prisao: bool = False,
+    max_muros: int | None = None,
 ) -> bool:
-    """Ergue 1 muro pequeno do Trump na célula à frente. Bloqueia passagem e o Míssil da Rússia."""
+    """Ergue 1 muro do Trump na célula à frente sempre que o espaço estiver vago.
+
+    O muro bloqueia passagem e barra o Míssil da Rússia (quebrando ao ser atingido
+    por bomba ou míssil). Se o próprio combatente estiver encostado na borda da
+    célula à frente, ele é empurrado suavemente para dentro da sua célula.
+    """
     from .combatente import Combatente as ClasseCombatente
 
     blocos_criados[:] = [b for b in blocos_criados if b.ativo]
-    if len(blocos_criados) >= MAX_MUROS_TRUMP:
+    if max_muros is not None and len(blocos_criados) >= max_muros:
         return False
 
     dx, dy = combatente.direcao_olhando
@@ -57,8 +63,11 @@ def executar_muro_trump(
 
     if (alvo_c, alvo_l) in fase.celulas_bloqueadas() or fase.mapa.eh_parede(alvo_c, alvo_l):
         return False
-    if fase.obter_entidades(alvo_c, alvo_l):
-        return False
+
+    # Não construir em cima de pickup do canhão
+    for entidade in fase.obter_entidades(alvo_c, alvo_l):
+        if entidade.ativo and isinstance(entidade, CanhaoPickup):
+            return False
 
     if checar_auto_prisao:
         livres = Navegacao.contar_alcancaveis(
@@ -75,12 +84,27 @@ def executar_muro_trump(
         destrutivel=True,
         estilo="muro_trump",
     )
-    if any(
-        Colisor.verificar(muro, e)
-        for e in fase.entidades
-        if isinstance(e, ClasseCombatente) and e.ativo
-    ):
-        return False
+
+    # Só bloqueia se OUTRO combatente estiver ocupando/encostando na célula do muro
+    for e in fase.entidades:
+        if isinstance(e, ClasseCombatente) and e.ativo and e is not combatente:
+            if e.celula == (alvo_c, alvo_l) or Colisor.verificar(muro, e):
+                return False
+
+    # Se o próprio construtor estava na beirada da célula andando para frente,
+    # ajusta suavemente para fora do novo muro sem impedir a construção.
+    if Colisor.verificar(muro, combatente):
+        meia_l = combatente.largura / 2
+        meia_a = combatente.altura / 2
+        rect_muro = muro.retangulo
+        if dx > 0:
+            combatente.x = min(combatente.x, rect_muro.left - meia_l - 1)
+        elif dx < 0:
+            combatente.x = max(combatente.x, rect_muro.right + meia_l + 1)
+        elif dy > 0:
+            combatente.y = min(combatente.y, rect_muro.top - meia_a - 1)
+        elif dy < 0:
+            combatente.y = max(combatente.y, rect_muro.bottom + meia_a + 1)
 
     fase.adicionar_entidade(muro)
     blocos_criados.append(muro)
@@ -94,7 +118,8 @@ def executar_missil_putin(combatente: Combatente, fase: Fase) -> bool:
     """Dispara o Míssil da Rússia em linha reta.
 
     - Não atravessa paredes nem blocos destrutíveis.
-    - O Muro do Trump bloqueia completamente o míssil (mantendo o muro de pé).
+    - O Muro do Trump bloqueia o míssil (impedindo de atingir quem está atrás),
+      e é quebrado no impacto (assim como por bombas).
     - Causa dano pesado em combatentes e detona bombas no trajeto.
     """
     from .combatente import Combatente as ClasseCombatente
@@ -114,12 +139,16 @@ def executar_missil_putin(combatente: Combatente, fase: Fase) -> bool:
         entidades_celula = [
             e for e in fase.obter_entidades(coluna, linha) if e.ativo and e is not combatente
         ]
-        # Muro do Trump bloqueia o míssil sem ser destruído e sem deixar atravessar
-        if any(isinstance(e, Bloco) and e.eh_muro_trump for e in entidades_celula):
+        # Muro do Trump barra o míssil (protege quem está atrás) e quebra no impacto
+        muros_trump = [e for e in entidades_celula if isinstance(e, Bloco) and e.eh_muro_trump]
+        if muros_trump:
+            for muro in muros_trump:
+                muro.receber_dano(1)
+            combatente.pontuacao += 10
             bloqueado_por_muro = True
             celula_bloqueio = (coluna, linha)
             bx, by = Colisor.centro_da_celula(coluna, linha)
-            fase.adicionar_texto_flutuante("BLOQUEADO!", bx, by - 14, (120, 220, 255))
+            fase.adicionar_texto_flutuante("MURO BARROU!", bx, by - 14, (120, 220, 255))
             GerenciadorSom.instancia().tocar("bloqueado")
             break
 
@@ -202,9 +231,16 @@ def executar_poder_por_tipo(
     fase: Fase,
     blocos_criados: list[Bloco],
     checar_auto_prisao: bool = False,
+    max_muros: int | None = None,
 ) -> bool:
     if tipo == "trump":
-        return executar_muro_trump(combatente, fase, blocos_criados, checar_auto_prisao=checar_auto_prisao)
+        return executar_muro_trump(
+            combatente,
+            fase,
+            blocos_criados,
+            checar_auto_prisao=checar_auto_prisao,
+            max_muros=max_muros,
+        )
     if tipo == "putin":
         return executar_missil_putin(combatente, fase)
     if tipo == "bolsonaro":

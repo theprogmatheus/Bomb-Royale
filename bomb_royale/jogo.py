@@ -257,6 +257,23 @@ class Jogo:
                     self._iniciar_partida()
                     self._no_menu = True
                     self._opcao_menu = 0
+                elif not self._partida_encerrada and self._contagem_inicio <= 0:
+                    if evento.key == pygame.K_e and self._jogador.ativo:
+                        self._jogador.solicitar_habilidade()
+                    elif evento.key == pygame.K_SPACE and self._jogador.ativo:
+                        self._jogador.solicitar_disparo()
+                    elif (
+                        self._jogador2 is not None
+                        and self._jogador2.ativo
+                        and evento.key in (pygame.K_RSHIFT, pygame.K_RCTRL, pygame.K_KP0)
+                    ):
+                        self._jogador2.solicitar_habilidade()
+                    elif (
+                        self._jogador2 is not None
+                        and self._jogador2.ativo
+                        and evento.key in (pygame.K_RETURN, pygame.K_KP_ENTER)
+                    ):
+                        self._jogador2.solicitar_disparo()
 
     def _processar_evento_menu(self, evento: pygame.event.Event) -> None:
         if evento.type == pygame.KEYDOWN:

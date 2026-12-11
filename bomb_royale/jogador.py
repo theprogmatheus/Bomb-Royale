@@ -164,8 +164,18 @@ class Jogador(Combatente):
         self._tempo_boost_velocidade: float = 0.0
         self._habilidade_roubada: str | None = None
         self._alvo_roubo_atual: str | None = None
-        self._aviso_roubo_cd: float = 0.0
+        self._aviso_habilidade_cd: float = 0.0
         self._hab_estava_pressionada: bool = False
+        self._habilidade_solicitada: bool = False
+        self._disparo_solicitado: bool = False
+
+    def solicitar_habilidade(self) -> None:
+        """Registra aperto de tecla de habilidade vindo de evento KEYDOWN (não perde toques rápidos)."""
+        self._habilidade_solicitada = True
+
+    def solicitar_disparo(self) -> None:
+        """Registra aperto de tecla de bomba/canhão vindo de evento KEYDOWN."""
+        self._disparo_solicitado = True
 
     @property
     def classe(self) -> str:
@@ -244,22 +254,43 @@ class Jogador(Combatente):
             disparou = teclas[pygame.K_SPACE]
             pressionando_hab = teclas[pygame.K_e]
 
-        if disparou:
+        # Atualiza imediatamente a direção visual antes de atirar/usar poder,
+        # para que virar + apertar E/Espaço no mesmo frame mire na direção nova.
+        self._atualizar_direcao_visual(self._direcao_x, self._direcao_y)
+
+        if disparou or self._disparo_solicitado:
+            self._disparo_solicitado = False
             self.arma.disparar(self, fase)
 
-        if pressionando_hab and not self._hab_estava_pressionada:
+        acionar_hab = self._habilidade_solicitada or (
+            pressionando_hab and not self._hab_estava_pressionada
+        )
+        self._habilidade_solicitada = False
+        if acionar_hab:
             self.usar_habilidade(fase)
         self._hab_estava_pressionada = bool(pressionando_hab)
 
     # --- habilidades dos 4 presidentes -----------------------------------
 
+    def _mostrar_aviso_habilidade(self, fase: Fase, texto: str) -> None:
+        if self._aviso_habilidade_cd <= 0:
+            fase.adicionar_texto_flutuante(
+                texto, self.x, self.y - 30, (255, 196, 92), duracao=0.85
+            )
+            GerenciadorSom.instancia().tocar("bloqueado")
+            self._aviso_habilidade_cd = 0.55
+
     def _habilidade_trump(self, fase: Fase) -> None:
-        if executar_muro_trump(self, fase, self._blocos_criados):
+        if executar_muro_trump(self, fase, self._blocos_criados, max_muros=None):
             self._tempo_recarga_habilidade = COOLDOWN_HABILIDADE_TRUMP
+        else:
+            self._mostrar_aviso_habilidade(fase, "SEM ESPAÇO!")
 
     def _habilidade_putin(self, fase: Fase) -> None:
         if executar_missil_putin(self, fase):
             self._tempo_recarga_habilidade = COOLDOWN_HABILIDADE_PUTIN
+        else:
+            self._mostrar_aviso_habilidade(fase, "PAREDE NA FRENTE!")
 
     def _habilidade_bolsonaro(self, fase: Fase) -> None:
         if executar_modo_jacare(self, fase):
@@ -269,11 +300,7 @@ class Jogador(Combatente):
         if self._habilidade_roubada is None:
             achado = encontrar_alvo_roubo(self, fase)
             if achado is None:
-                if self._aviso_roubo_cd <= 0:
-                    fase.adicionar_texto_flutuante(
-                        "CHEGA MAIS PERTO!", self.x, self.y - 30, (255, 196, 92), duracao=0.85
-                    )
-                    self._aviso_roubo_cd = 0.8
+                self._mostrar_aviso_habilidade(fase, "CHEGA MAIS PERTO!")
                 return
             _, poder = achado
             self._habilidade_roubada = poder
@@ -286,12 +313,17 @@ class Jogador(Combatente):
             )
             return
 
+        poder_atual = self._habilidade_roubada
         usou = executar_poder_por_tipo(
-            self._habilidade_roubada, self, fase, self._blocos_criados
+            poder_atual, self, fase, self._blocos_criados, max_muros=None
         )
         if usou:
             self._habilidade_roubada = None
             self._tempo_recarga_habilidade = COOLDOWN_HABILIDADE_LULA
+        elif poder_atual == "trump":
+            self._mostrar_aviso_habilidade(fase, "SEM ESPAÇO!")
+        elif poder_atual == "putin":
+            self._mostrar_aviso_habilidade(fase, "PAREDE NA FRENTE!")
 
     # --- habilidades clássicas (mantidas para compatibilidade) -----------
 
@@ -395,7 +427,7 @@ class Jogador(Combatente):
     def atualizar(self, dt: float, fase: Fase) -> None:
         self._tempo_recarga_habilidade = max(0.0, self._tempo_recarga_habilidade - dt)
         self._tempo_boost_velocidade = max(0.0, self._tempo_boost_velocidade - dt)
-        self._aviso_roubo_cd = max(0.0, self._aviso_roubo_cd - dt)
+        self._aviso_habilidade_cd = max(0.0, self._aviso_habilidade_cd - dt)
         if self._classe == "lula" and self.habilidade_pronta and self._habilidade_roubada is None:
             achado = encontrar_alvo_roubo(self, fase)
             self._alvo_roubo_atual = achado[1] if achado is not None else None

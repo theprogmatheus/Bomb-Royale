@@ -60,13 +60,17 @@ def rodar(fase: Fase, quadros: int, dt: float = 1 / 60) -> None:
 
 
 class TestTrumpEPutin(unittest.TestCase):
-    def test_trump_ergue_muro_com_cd_8s_e_respeita_limite(self) -> None:
+    def test_trump_ergue_muro_em_qualquer_lugar_livre_sem_limite_e_na_borda(self) -> None:
         _, fase, trump = arena_limpa("trump")
+        # Mesmo encostado na beirada da célula (encostando na célula da frente), deve construir!
+        cx, cy = Colisor.centro_da_celula(2, 1)
+        trump.x, trump.y = cx + 22, cy
         trump.mover(1, 0, 0.001, fase)  # vira para direita
         trump.usar_habilidade(fase)
 
         muros = [b for b in fase.blocos if b.eh_muro_trump]
         self.assertEqual(len(muros), 1)
+        self.assertFalse(Colisor.verificar(muros[0], trump))
         self.assertAlmostEqual(trump.tempo_recarga_habilidade, COOLDOWN_HABILIDADE_TRUMP)
         self.assertFalse(trump.habilidade_pronta)
 
@@ -75,14 +79,27 @@ class TestTrumpEPutin(unittest.TestCase):
         trump.usar_habilidade(fase)
         self.assertEqual(len([b for b in fase.blocos if b.eh_muro_trump]), 1)
 
-        # Limite máximo de muros simultâneos
-        posicoes = [(4, 1), (6, 1), (8, 1), (10, 1), (12, 1)]
+        # Pode construir mais de 5 muros (sem limite artificial pro jogador)
+        posicoes = [(4, 1), (6, 1), (8, 1), (10, 1), (12, 1), (1, 3)]
         for col, lin in posicoes:
             trump.x, trump.y = Colisor.centro_da_celula(col, lin)
             trump._tempo_recarga_habilidade = 0.0
             trump.mover(1, 0, 0.001, fase)
             trump.usar_habilidade(fase)
-        self.assertLessEqual(len([b for b in fase.blocos if b.eh_muro_trump]), MAX_MUROS_TRUMP)
+        self.assertGreater(len([b for b in fase.blocos if b.eh_muro_trump]), MAX_MUROS_TRUMP)
+
+    def test_muro_do_trump_quebra_com_bomba(self) -> None:
+        _, fase, trump = arena_limpa("trump")
+        trump.x, trump.y = Colisor.centro_da_celula(2, 1)
+        trump.mover(1, 0, 0.001, fase)
+        trump.usar_habilidade(fase)
+        muro = [b for b in fase.blocos if b.eh_muro_trump][0]
+
+        bx, by = fase.posicao_na_celula(4, 1, Bomba.LARGURA, Bomba.ALTURA)
+        bomba = Bomba(ArmaBomba(2), trump, fase, bx, by, 0.1)
+        fase.adicionar_entidade(bomba)
+        rodar(fase, 20)
+        self.assertFalse(muro.ativo)
 
     def test_missil_putin_causa_dano_e_para_no_bloco_comum(self) -> None:
         _, fase, putin = arena_limpa("putin")
@@ -102,7 +119,7 @@ class TestTrumpEPutin(unittest.TestCase):
         self.assertFalse(bloco1.ativo)
         self.assertTrue(bloco2.ativo)  # míssil parou no primeiro bloco
 
-    def test_muro_do_trump_bloqueia_missil_do_putin(self) -> None:
+    def test_muro_do_trump_bloqueia_e_quebra_com_missil_do_putin(self) -> None:
         _, fase, putin = arena_limpa("putin")
         putin.x, putin.y = Colisor.centro_da_celula(1, 1)
         putin.mover(1, 0, 0.001, fase)
@@ -113,12 +130,21 @@ class TestTrumpEPutin(unittest.TestCase):
         fase.adicionar_entidade(trump_bot)
 
         putin.usar_habilidade(fase)
-        # Muro permanece de pé e protege o Trump atrás dele!
-        self.assertTrue(muro.ativo)
+        # Muro bloqueia o míssil (Trump atrás sai ileso) e quebra no impacto!
+        self.assertFalse(muro.ativo)
         self.assertEqual(trump_bot.vida, 3)
         rastros = [e for e in fase.entidades if isinstance(e, RastroMissil)]
         self.assertEqual(len(rastros), 1)
         self.assertTrue(rastros[0].bloqueado_por_muro)
+
+    def test_putin_dispara_por_evento_mesmo_em_toque_rapido(self) -> None:
+        _, fase, putin = arena_limpa("putin")
+        putin.x, putin.y = Colisor.centro_da_celula(1, 1)
+        putin.mover(1, 0, 0.001, fase)
+        putin.solicitar_habilidade()
+        putin.atualizar(1 / 60, fase)
+        self.assertFalse(putin.habilidade_pronta)
+        self.assertTrue(any(isinstance(e, RastroMissil) for e in fase.entidades))
 
     def test_missil_detona_bomba_no_caminho(self) -> None:
         _, fase, putin = arena_limpa("putin")
