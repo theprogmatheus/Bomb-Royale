@@ -146,6 +146,12 @@ class Combatente(Entidade):
         if self._arma.expirada:
             self._arma = self._arma_base
 
+    def coletar_item(self, tipo: str) -> None:
+        if tipo == "bomba":
+            self._arma_base.municao += 1
+        elif tipo == "alcance":
+            self._arma_base.raio += 1
+
     def ativar_modo_jacare(self, duracao: float = DURACAO_MODO_JACARE) -> None:
         if self._animacoes_jacare is None and SPRITE_JACARE.exists():
             self._animacoes_jacare = self._criar_animacoes(SPRITE_JACARE)
