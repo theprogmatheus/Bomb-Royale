@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pygame
 import math
 import random
 from abc import abstractmethod
@@ -10,12 +11,13 @@ from .arma_canhao import ArmaCanhao
 from .bloco import Bloco
 from .colisor import Colisor
 from .combatente import Combatente
-from .configuracoes import VELOCIDADE_INIMIGO
+from .configuracoes import TAMANHO_CELULA, TEMPO_AVISO_GOLPE, VELOCIDADE_INIMIGO
 from .navegacao import Celula, Navegacao
 
 if TYPE_CHECKING:
     from pathlib import Path
     from .fase import Fase
+    from collections.abc import Callable
 
 
 class InimigoBot(Combatente):
@@ -43,6 +45,53 @@ class InimigoBot(Combatente):
         self._rota: list[Celula] = []
         self._esperando: bool = False
         self._tempo_ate_replanejar: float = 0.0
+        self._tempo_mira: float = 0.0
+        self._disparo_mirado: Callable[[], None] | None = None
+        self._celulas_mira: list[Celula] = []
+
+    @property
+    def mirando(self) -> bool:
+        return self._disparo_mirado is not None
+
+    def _comecar_mira(
+        self, fase: Fase, direcao: tuple[int, int], disparo: Callable[[], None]
+    ) -> None:
+        self._atualizar_direcao_visual(*direcao)
+        self._celulas_mira = []
+        coluna, linha = self.celula
+        destrutiveis = fase.celulas_destrutiveis()
+        while True:
+            coluna += direcao[0]
+            linha += direcao[1]
+            if fase.mapa.eh_parede(coluna, linha):
+                break
+            self._celulas_mira.append((coluna, linha))
+            if (coluna, linha) in destrutiveis:
+                break
+        self._tempo_mira = TEMPO_AVISO_GOLPE
+        self._disparo_mirado = disparo
+
+    def _cancelar_mira(self) -> None:
+        self._disparo_mirado = None
+        self._celulas_mira = []
+
+    def _continuar_mira(self, dt: float) -> None:
+        self._movendo = False
+        self._tempo_mira -= dt
+        if self._tempo_mira <= 0:
+            disparo = self._disparo_mirado
+            self._cancelar_mira()
+            disparo()
+
+    def desenhar(self, tela: pygame.Surface) -> None:
+        if self.mirando:
+            aviso = pygame.Surface((TAMANHO_CELULA, TAMANHO_CELULA), pygame.SRCALPHA)
+            forte = int(self._tempo_mira * 12) % 2 == 0
+            aviso.fill((255, 50, 40, 130 if forte else 60))
+            for coluna, linha in self._celulas_mira:
+                tela.blit(aviso, (coluna * TAMANHO_CELULA, linha * TAMANHO_CELULA))
+        super().desenhar(tela)
+        
 
     @abstractmethod
     def tomar_decisao(self, fase: Fase) -> None:
@@ -297,6 +346,13 @@ class InimigoBot(Combatente):
         self._tempo_ate_bomba = max(0.0, self._tempo_ate_bomba - dt)
         perigo = fase.zona_de_perigo()
         fugindo = self.celula in perigo
+        if self.mirando:
+            if fugindo:
+                self._cancelar_mira()
+            else:
+                self._continuar_mira(dt)
+                self._atualizar_animacao(dt)
+                return
 
         if fugindo:
             self._rota = []
