@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import random
 from collections.abc import Container
+from pathlib import Path
 from typing import ClassVar, TYPE_CHECKING
 
 import pygame
@@ -25,6 +26,7 @@ from .efeitos import TextoFlutuante
 from .fumaca import Fumaca
 from .mapa import Mapa, TipoCelula
 from .item import Item
+from .temas import TemaMapa, obter_tema_mapa
 
 if TYPE_CHECKING:
     from .entidade import Entidade
@@ -33,10 +35,11 @@ if TYPE_CHECKING:
 class Fase:
     # Segundos que o canhão demora para reaparecer depois de sair de jogo.
     TEMPO_RESPAWN_CANHAO: ClassVar[float] = 10.0
-    _FUNDO_CACHE: ClassVar[pygame.Surface | None] = None
+    _FUNDOS_CACHE: ClassVar[dict[Path, pygame.Surface]] = {}
 
     def __init__(self, mapa: Mapa) -> None:
         self._mapa: Mapa = mapa
+        self._tema: TemaMapa = obter_tema_mapa(mapa.nome)
         self._entidades: list[Entidade] = []
         self._textos_flutuantes: list[TextoFlutuante] = []
         self._tempo_tremor: float = 0.0
@@ -49,6 +52,10 @@ class Fase:
     @property
     def mapa(self) -> Mapa:
         return self._mapa
+
+    @property
+    def tema(self) -> TemaMapa:
+        return self._tema
 
     @property
     def entidades(self) -> list[Entidade]:
@@ -77,16 +84,25 @@ class Fase:
         self._tempo_tremor = max(self._tempo_tremor, duracao)
 
     def _carregar_fundo(self) -> pygame.Surface:
-        if Fase._FUNDO_CACHE is not None:
-            return Fase._FUNDO_CACHE
-        imagem = pygame.image.load(IMAGEM_FUNDO).convert()
+        caminho = self._tema.imagem_fundo
+        if not caminho.exists():
+            caminho = IMAGEM_FUNDO
+        if caminho in Fase._FUNDOS_CACHE:
+            return Fase._FUNDOS_CACHE[caminho]
+        if not caminho.exists():
+            superficie = pygame.Surface((LARGURA_TELA, ALTURA_TELA))
+            superficie.fill(self._tema.cor_fundo_fallback)
+            Fase._FUNDOS_CACHE[caminho] = superficie
+            return superficie
+        imagem = pygame.image.load(caminho).convert()
         escala = max(LARGURA_TELA / imagem.get_width(), ALTURA_TELA / imagem.get_height())
         novo_tamanho = (int(imagem.get_width() * escala) + 1, int(imagem.get_height() * escala) + 1)
         imagem = pygame.transform.smoothscale(imagem, novo_tamanho)
         recorte = pygame.Rect(0, 0, LARGURA_TELA, ALTURA_TELA)
         recorte.center = imagem.get_rect().center
-        Fase._FUNDO_CACHE = imagem.subsurface(recorte).copy()
-        return Fase._FUNDO_CACHE
+        superficie = imagem.subsurface(recorte).copy()
+        Fase._FUNDOS_CACHE[caminho] = superficie
+        return superficie
 
     def _criar_arena(self) -> None:
         for linha in range(LINHAS):
@@ -96,7 +112,14 @@ class Fase:
                     continue
                 x = coluna * TAMANHO_CELULA
                 y = linha * TAMANHO_CELULA
-                self.adicionar_entidade(Bloco(x, y, destrutivel=tipo is TipoCelula.DESTRUTIVEL))
+                self.adicionar_entidade(
+                    Bloco(
+                        x,
+                        y,
+                        destrutivel=tipo is TipoCelula.DESTRUTIVEL,
+                        estilo=self._tema.estilo,
+                    )
+                )
 
     def posicao_na_celula(
         self, coluna: int, linha: int, largura: int, altura: int

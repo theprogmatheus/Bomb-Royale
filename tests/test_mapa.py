@@ -22,9 +22,11 @@ from bomb_royale.configuracoes import (  # noqa: E402
     MAX_COMBATENTES,
     PASTA_MAPAS,
 )
+from bomb_royale.fase import Fase  # noqa: E402
 from bomb_royale.inimigo_bot import InimigoBot  # noqa: E402
 from bomb_royale.jogo import Jogo  # noqa: E402
 from bomb_royale.mapa import Mapa, MapaInvalidoError, TipoCelula  # noqa: E402
+from bomb_royale.temas import TEMA_PADRAO, TEMAS_MAPA, obter_tema_mapa  # noqa: E402
 
 P, D, L = TipoCelula.PAREDE, TipoCelula.DESTRUTIVEL, TipoCelula.LIVRE
 
@@ -119,6 +121,22 @@ class TestMapa(unittest.TestCase):
         self.assertEqual(Mapa.PALETA[COR_MAPA_PAREDE], P)
         self.assertEqual(Mapa.PALETA[COR_MAPA_DESTRUTIVEL], D)
         self.assertEqual(Mapa.PALETA[COR_MAPA_LIVRE], L)
+
+    def test_temas_dos_mapas_existem_e_aplicam_estilo_nos_blocos(self) -> None:
+        pygame.init()
+        pygame.display.set_mode((1, 1))
+        for arquivo in Mapa.listar():
+            mapa = Mapa.carregar(arquivo)
+            tema = obter_tema_mapa(mapa.nome)
+            self.assertIn(mapa.nome, TEMAS_MAPA)
+            self.assertTrue(tema.imagem_fundo.exists(), f"Fundo ausente: {tema.imagem_fundo}")
+            fase = Fase(mapa)
+            self.assertEqual(fase.tema, tema)
+            self.assertTrue(fase.blocos)
+            self.assertTrue(all(bloco.estilo == tema.estilo for bloco in fase.blocos))
+
+    def test_mapa_desconhecido_usa_tema_padrao(self) -> None:
+        self.assertEqual(obter_tema_mapa("mapa_futuro_qualquer"), TEMA_PADRAO)
 
 
 class TestPartida(unittest.TestCase):

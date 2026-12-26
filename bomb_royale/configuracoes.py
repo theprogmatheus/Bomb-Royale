@@ -58,6 +58,7 @@ COOLDOWN_MORDIDA_JACARE = 1.2
 
 PASTA_ASSETS = Path(__file__).resolve().parent.parent / "assets"
 PASTA_MAPAS = PASTA_ASSETS / "maps"
+PASTA_FUNDOS = PASTA_ASSETS / "backgrounds"
 IMAGEM_FUNDO = PASTA_ASSETS / "background_grass.jpeg"
 IMAGEM_MENU = PASTA_ASSETS / "menu_background.png"
 SPRITE_JOGADOR = PASTA_ASSETS / "player_blue.jpeg"
