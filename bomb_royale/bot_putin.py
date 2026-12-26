@@ -34,9 +34,8 @@ class BotPutin(InimigoBot):
 
     def atualizar(self, dt: float, fase: Fase) -> None:
         self._tempo_recarga_habilidade = max(0.0, self._tempo_recarga_habilidade - dt)
-        if self.habilidade_pronta:
+        if self.habilidade_pronta and not self.mirando:
             direcao_alvo = self._direcao_para_rival_em_linha(fase, atravessar_muro_trump=True)
             if direcao_alvo is not None:
-                self._atualizar_direcao_visual(*direcao_alvo)
-                self.usar_habilidade(fase)
+                self._comecar_mira(fase, direcao_alvo, lambda: self.usar_habilidade(fase))
         super().atualizar(dt, fase)

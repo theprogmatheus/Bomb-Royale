@@ -19,10 +19,12 @@ from .configuracoes import (
     LARGURA_TELA,
     LINHAS,
     TAMANHO_CELULA,
+    CHANCE_ITEM,
 )
 from .efeitos import TextoFlutuante
 from .fumaca import Fumaca
 from .mapa import Mapa, TipoCelula
+from .item import Item
 
 if TYPE_CHECKING:
     from .entidade import Entidade
@@ -199,9 +201,21 @@ class Fase:
             if bomba not in ignorar
         )
 
+    def _soltar_itens(self) -> None:
+        for entidade in list(self._entidades):
+            quebrou = isinstance(entidade, Bloco) and not entidade.ativo
+            if not quebrou or entidade.eh_muro_trump:
+                continue
+
+            if random.random() < CHANCE_ITEM:
+                coluna, linha = Colisor.obter_celula_grid(*entidade.retangulo.center)
+                tipo = random.choice(("bomba", "alcance"))
+                self.adicionar_entidade(Item(coluna, linha, tipo))
+
     def atualizar_fase(self, dt: float) -> None:
         for entidade in list(self._entidades):
             entidade.atualizar(dt, self)
+        self._soltar_itens()
         self._entidades = [e for e in self._entidades if e.ativo]
 
         for texto in self._textos_flutuantes:
