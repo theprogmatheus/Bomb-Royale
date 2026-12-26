@@ -45,10 +45,12 @@ class Combatente(Entidade):
         velocidade: float,
         caminho_sprite: str | Path,
         pais: str = "",
+        id_presidente: str | None = None,
     ) -> None:
         super().__init__(x, y, TAMANHO_COMBATENTE, TAMANHO_COMBATENTE)
         self._nome: str = nome
         self._pais: str = pais
+        self._id_presidente: str | None = id_presidente
         self._tag_jogador: str = ""
         self._cor_tag: tuple[int, int, int] = (255, 224, 96)
         self._velocidade: float = velocidade
@@ -77,6 +79,10 @@ class Combatente(Entidade):
     @property
     def pais(self) -> str:
         return self._pais
+
+    @property
+    def id_presidente(self) -> str | None:
+        return self._id_presidente
 
     @property
     def tag_jogador(self) -> str:
@@ -190,6 +196,7 @@ class Combatente(Entidade):
                 self.pontuacao += 50
                 if not entidade.ativo:
                     self.pontuacao += 100
+                    GerenciadorSom.instancia().tocar_fala(self.id_presidente, "vitoria")
                 GerenciadorSom.instancia().tocar("mordida")
                 fase.tremer(4.0, 0.14)
                 fase.adicionar_texto_flutuante(

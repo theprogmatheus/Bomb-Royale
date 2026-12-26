@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 class BotBolsonaro(InimigoBot):
     def __init__(self, x: float, y: float) -> None:
-        super().__init__("Bolsonaro", x, y, SPRITE_BOLSONARO, pais="BR")
+        super().__init__("Bolsonaro", x, y, SPRITE_BOLSONARO, pais="BR", id_presidente="bolsonaro")
         self._tempo_recarga_habilidade: float = 3.5
 
     @property

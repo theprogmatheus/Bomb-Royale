@@ -79,4 +79,6 @@ class ArmaCanhao(Arma):
             elif isinstance(entidade, Combatente):
                 entidade.receber_dano(entidade.vida)
                 atirador.pontuacao += 150
+                if not entidade.ativo:
+                    GerenciadorSom.instancia().tocar_fala(atirador.id_presidente, "vitoria")
         return parar

@@ -15,17 +15,22 @@ from .colisor import Colisor
 from .combatente import Combatente
 from .configuracoes import (
     ALTURA_TELA,
+    CHANCE_ITEM,
     COLUNAS,
     IMAGEM_FUNDO,
+    INTERVALO_FALA_AMBIENTE_MAX,
+    INTERVALO_FALA_AMBIENTE_MIN,
+    INTERVALO_FALA_INICIAL_MAX,
+    INTERVALO_FALA_INICIAL_MIN,
     LARGURA_TELA,
     LINHAS,
     TAMANHO_CELULA,
-    CHANCE_ITEM,
 )
 from .efeitos import TextoFlutuante
 from .fumaca import Fumaca
-from .mapa import Mapa, TipoCelula
 from .item import Item
+from .mapa import Mapa, TipoCelula
+from .som import GerenciadorSom
 from .temas import TemaMapa, obter_tema_mapa
 
 if TYPE_CHECKING:
@@ -45,6 +50,10 @@ class Fase:
         self._tempo_tremor: float = 0.0
         self._intensidade_tremor: float = 0.0
         self._tempo_respawn_canhao: float = self.TEMPO_RESPAWN_CANHAO
+        self._tempo_proxima_fala: float = random.uniform(
+            INTERVALO_FALA_INICIAL_MIN, INTERVALO_FALA_INICIAL_MAX
+        )
+        self._ultimo_presidente_falando: str | None = None
         self._fundo: pygame.Surface = self._carregar_fundo()
         self._criar_arena()
         self._criar_canhao_pickup()
@@ -251,6 +260,41 @@ class Fase:
                 self._intensidade_tremor = 0.0
 
         self._respawn_canhao_pickup(dt)
+        self._atualizar_falas_periodicas(dt)
+
+    def _atualizar_falas_periodicas(self, dt: float) -> None:
+        """Dispara falas aleatórias de tempos em tempos entre os presidentes vivos."""
+        gerenciador = GerenciadorSom.instancia()
+        if gerenciador.fala_tocando():
+            return
+
+        self._tempo_proxima_fala -= dt
+        if self._tempo_proxima_fala > 0:
+            return
+
+        presidentes_vivos = list(
+            dict.fromkeys(
+                e.id_presidente
+                for e in self._entidades
+                if isinstance(e, Combatente) and e.ativo and e.id_presidente
+            )
+        )
+        if not presidentes_vivos:
+            self._tempo_proxima_fala = random.uniform(
+                INTERVALO_FALA_AMBIENTE_MIN, INTERVALO_FALA_AMBIENTE_MAX
+            )
+            return
+
+        candidatos = presidentes_vivos
+        if len(presidentes_vivos) > 1 and self._ultimo_presidente_falando in presidentes_vivos:
+            candidatos = [p for p in presidentes_vivos if p != self._ultimo_presidente_falando]
+
+        escolhido = random.choice(candidatos)
+        gerenciador.tocar_fala(escolhido, "ambiente")
+        self._ultimo_presidente_falando = escolhido
+        self._tempo_proxima_fala = random.uniform(
+            INTERVALO_FALA_AMBIENTE_MIN, INTERVALO_FALA_AMBIENTE_MAX
+        )
 
     def desenhar(self, tela: pygame.Surface) -> None:
         alvo = tela

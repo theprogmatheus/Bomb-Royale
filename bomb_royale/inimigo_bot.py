@@ -34,9 +34,23 @@ class InimigoBot(Combatente):
     BONUS_RIVAL: ClassVar[int] = 4
 
     def __init__(
-        self, nome: str, x: float, y: float, caminho_sprite: str | Path, pais: str = ""
+        self,
+        nome: str,
+        x: float,
+        y: float,
+        caminho_sprite: str | Path,
+        pais: str = "",
+        id_presidente: str | None = None,
     ) -> None:
-        super().__init__(nome, x, y, VELOCIDADE_INIMIGO, caminho_sprite, pais=pais)
+        super().__init__(
+            nome,
+            x,
+            y,
+            VELOCIDADE_INIMIGO,
+            caminho_sprite,
+            pais=pais,
+            id_presidente=id_presidente,
+        )
         self._direcao_x: int = 0
         self._direcao_y: int = 0
         self._tempo_desde_decisao: float = self.INTERVALO_DECISAO

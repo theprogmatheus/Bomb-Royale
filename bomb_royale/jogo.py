@@ -61,6 +61,7 @@ class Jogo:
         self._iniciar_partida()
 
     def _iniciar_partida(self) -> None:
+        GerenciadorSom.instancia().parar_fala()
         self._placar.limpar()
         self._pausado = False
         self._opcao_pausa = 0
@@ -229,6 +230,7 @@ class Jogo:
         GerenciadorSom.instancia().tocar("menu")
         if self._opcao_pausa == 0:
             self._pausado = False
+            GerenciadorSom.instancia().retomar_fala()
         elif self._opcao_pausa == 1:
             GerenciadorSom.instancia().alternar_mudo()
         elif self._opcao_pausa == 2:
@@ -253,6 +255,7 @@ class Jogo:
                     else:
                         self._pausado = True
                         self._opcao_pausa = 0
+                        GerenciadorSom.instancia().pausar_fala()
                 elif evento.key == pygame.K_r and self._partida_encerrada:
                     self._iniciar_partida()
                 elif evento.key == pygame.K_m and self._partida_encerrada:
@@ -340,6 +343,7 @@ class Jogo:
         if evento.type == pygame.KEYDOWN:
             if evento.key == pygame.K_ESCAPE:
                 self._pausado = False
+                GerenciadorSom.instancia().retomar_fala()
             elif evento.key in (pygame.K_UP, pygame.K_w):
                 self._opcao_pausa = (self._opcao_pausa - 1) % 4
                 GerenciadorSom.instancia().tocar("menu")
@@ -383,6 +387,7 @@ class Jogo:
                 else:
                     self._mensagem_fim = f"{vencedor.nome.upper()} VENCEU!"
                     GerenciadorSom.instancia().tocar("derrota")
+                GerenciadorSom.instancia().tocar_fala(vencedor.id_presidente, "vitoria", forcar=True)
             elif not humanos_vivos:
                 self._partida_encerrada = True
                 self._mensagem_fim = "GAME OVER — BOTS VENCERAM!"
@@ -397,6 +402,9 @@ class Jogo:
             self._partida_encerrada = True
             self._mensagem_fim = "VITÓRIA ROYALE!"
             GerenciadorSom.instancia().tocar("vitoria")
+            GerenciadorSom.instancia().tocar_fala(
+                self._jogador.id_presidente, "vitoria", forcar=True
+            )
 
     def _atualizar(self, dt: float) -> None:
         if self._no_menu:

@@ -16,7 +16,7 @@ class BotTrump(InimigoBot):
     CHANCE_USAR_HABILIDADE = 0.55
 
     def __init__(self, x: float, y: float) -> None:
-        super().__init__("Trump", x, y, SPRITE_TRUMP, pais="EUA")
+        super().__init__("Trump", x, y, SPRITE_TRUMP, pais="EUA", id_presidente="trump")
         self._tempo_recarga_habilidade: float = 2.0
         self._blocos_criados: list[Bloco] = []
 

@@ -10,6 +10,7 @@ from .configuracoes import SPRITE_ENTITY_EXPLOSION
 from .spritesheet_explosao import SpritesheetExplosao
 from .colisor import Colisor
 from .bloco import Bloco
+from .som import GerenciadorSom
 
 if TYPE_CHECKING:
     from .bomba import Bomba
@@ -119,6 +120,7 @@ class Explosao(Entidade):
                     autor.pontuacao += 50
                     if not entidade.ativo:
                         autor.pontuacao += 100
+                        GerenciadorSom.instancia().tocar_fala(autor.id_presidente, "vitoria")
 
         for celula in self.__celulas:
             coluna, linha, tipo, direcao = celula

@@ -109,6 +109,7 @@ def executar_muro_trump(
     fase.adicionar_entidade(muro)
     blocos_criados.append(muro)
     GerenciadorSom.instancia().tocar("muro")
+    GerenciadorSom.instancia().tocar_fala(combatente.id_presidente, "habilidade")
     cx, cy = Colisor.centro_da_celula(alvo_c, alvo_l)
     fase.adicionar_texto_flutuante("MURO!", cx, cy - 12, CORES_PODERES["trump"])
     return True
@@ -129,6 +130,7 @@ def executar_missil_putin(combatente: Combatente, fase: Fase) -> bool:
     celulas_atingidas: list[tuple[int, int]] = []
     bloqueado_por_muro = False
     celula_bloqueio: tuple[int, int] | None = None
+    eliminou_rival = False
 
     while True:
         coluna += dx
@@ -166,6 +168,7 @@ def executar_missil_putin(combatente: Combatente, fase: Fase) -> bool:
                 combatente.pontuacao += 80
                 if not entidade.ativo:
                     combatente.pontuacao += 100
+                    eliminou_rival = True
                 fase.adicionar_texto_flutuante(
                     f"-{DANO_MISSIL_PUTIN}!",
                     entidade.x,
@@ -188,6 +191,10 @@ def executar_missil_putin(combatente: Combatente, fase: Fase) -> bool:
     )
     fase.tremer(6.0, 0.22)
     GerenciadorSom.instancia().tocar("missil")
+    GerenciadorSom.instancia().tocar_fala(
+        combatente.id_presidente,
+        "vitoria" if eliminou_rival else "habilidade",
+    )
     fase.adicionar_texto_flutuante("MÍSSIL!", combatente.x, combatente.y - 30, CORES_PODERES["putin"])
     return True
 
@@ -196,6 +203,7 @@ def executar_modo_jacare(combatente: Combatente, fase: Fase) -> bool:
     """Transforma o combatente em Jacaré com boost de velocidade e mordida ao encostar."""
     combatente.ativar_modo_jacare(DURACAO_MODO_JACARE)
     GerenciadorSom.instancia().tocar("jacare")
+    GerenciadorSom.instancia().tocar_fala(combatente.id_presidente, "habilidade")
     fase.adicionar_texto_flutuante(
         "MODO JACARÉ!", combatente.x, combatente.y - 32, CORES_PODERES["bolsonaro"]
     )
