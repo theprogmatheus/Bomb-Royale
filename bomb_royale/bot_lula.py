@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
 class BotLula(InimigoBot):
     def __init__(self, x: float, y: float) -> None:
-        super().__init__("Lula", x, y, SPRITE_LULA, pais="BR")
+        super().__init__("Lula", x, y, SPRITE_LULA, pais="BR", id_presidente="lula")
         self._tempo_recarga_habilidade: float = 3.0
         self._habilidade_roubada: str | None = None
         self._delay_uso_roubada: float = 0.0
@@ -53,6 +53,7 @@ class BotLula(InimigoBot):
             self._habilidade_roubada = poder
             self._delay_uso_roubada = 0.9
             GerenciadorSom.instancia().tocar("roubar")
+            GerenciadorSom.instancia().tocar_fala(self.id_presidente, "habilidade")
             fase.adicionar_texto_flutuante(
                 f"ROUBOU: {NOMES_PODERES[poder]}!",
                 self.x,

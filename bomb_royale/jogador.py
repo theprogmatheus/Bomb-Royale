@@ -146,7 +146,8 @@ class Jogador(Combatente):
             raise ValueError(f"Classe de jogador desconhecida: {classe}")
         _, sprite, _ = self.CLASSES[classe]
         pais = str(self.PRESIDENTES[classe]["pais"]) if classe in self.PRESIDENTES else ""
-        super().__init__(nome, x, y, VELOCIDADE_JOGADOR, sprite, pais=pais)
+        id_pres = classe if classe in self.PRESIDENTES else None
+        super().__init__(nome, x, y, VELOCIDADE_JOGADOR, sprite, pais=pais, id_presidente=id_pres)
         self._classe: str = classe
         self._esquema_controles: str = esquema_controles
         if esquema_controles == "p1":
@@ -305,6 +306,7 @@ class Jogador(Combatente):
             _, poder = achado
             self._habilidade_roubada = poder
             GerenciadorSom.instancia().tocar("roubar")
+            GerenciadorSom.instancia().tocar_fala(self.id_presidente, "habilidade")
             fase.adicionar_texto_flutuante(
                 f"ROUBOU: {NOMES_PODERES[poder]}!",
                 self.x,
