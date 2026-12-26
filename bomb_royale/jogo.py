@@ -14,6 +14,7 @@ from .configuracoes import (
     LARGURA_TELA,
     MAX_COMBATENTES,
     TITULO,
+    TELA_CHEIA,
 )
 from .fabrica_inimigos import FabricaInimigos
 from .fase import Fase
@@ -33,7 +34,8 @@ class Jogo:
     def __init__(self, iniciar_no_menu: bool = False) -> None:
         pygame.init()
         pygame.display.set_caption(TITULO)
-        self._tela: pygame.Surface = pygame.display.set_mode((LARGURA_TELA, ALTURA_TELA))
+        modo = pygame.FULLSCREEN | pygame.SCALED if TELA_CHEIA else 0
+        self._tela: pygame.Surface = pygame.display.set_mode((LARGURA_TELA, ALTURA_TELA), modo)
         self._relogio: pygame.time.Clock = pygame.time.Clock()
         self._rodando: bool = True
         self._no_menu: bool = iniciar_no_menu
