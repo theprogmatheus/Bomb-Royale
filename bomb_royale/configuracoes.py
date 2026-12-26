@@ -3,6 +3,7 @@ from pathlib import Path
 TITULO = "Bomb Royale — Cúpula das Bombas"
 FPS = 60
 DEBUG_MODE = False
+TELA_CHEIA = True 
 
 TAMANHO_CELULA = 56
 COLUNAS = 15
